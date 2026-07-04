@@ -12,7 +12,7 @@ no telemetry; everything runs locally inside Claude Code.
 - [Plugins](#plugins)
 - [craft-readme](#craft-readme) · [craft-caffe](#craft-caffe) · [craft-qa](#craft-qa) · [craft-slides](#craft-slides)
 - [Repository layout](#repository-layout)
-- [Versioning](#versioning) · [License](#license)
+- [Testing](#testing) · [Versioning](#versioning) · [License](#license)
 
 ## Quick start
 
@@ -43,8 +43,8 @@ Developing the marketplace locally instead of from GitHub:
 | --- | --- | --- |
 | `craft-readme` | 0.4.0 | Writes and rewrites project READMEs in a fact-only house style. Reads the real code or asks — never invents facts. |
 | `craft-caffe` | 0.2.0 | Keeps the Mac awake for long jobs — a thin `caffeinate` wrapper with on / off / status. macOS only (guards non-macOS). |
-| `craft-qa` | 0.1.0 | Smoke-tests and QAs a project, scores it from four angles (CTO · tech lead · UX/UI · QA), and lists every fixable flaw. Asks before fixing. |
-| `craft-slides` | 0.1.0 | Builds a self-contained HTML slide deck that designs itself around the topic — grounded in real content, Thai/English aware, with presenter notes and a 1920×1080 overflow self-check. |
+| `craft-qa` | 0.1.1 | Smoke-tests and QAs a project, scores it from four angles (CTO · tech lead · UX/UI · QA), and lists every fixable flaw. Asks before fixing. |
+| `craft-slides` | 0.1.2 | Builds a self-contained HTML slide deck that designs itself around the topic — grounded in real content, Thai/English aware, with presenter notes and a 1920×1080 overflow self-check. |
 
 Every plugin is a **skill**, not a flag-driven command: you talk to Claude Code normally and
 the skill activates when it detects what you want. Each one reads the real project before it
@@ -115,6 +115,10 @@ an explicit five-point checklist shown with ✓ / ⚠ / ✗, then lists every we
 severity tag, `file:line`, why it matters, and how to fix it. **It never fixes on its own — it
 scores, then asks** whether to fix all, only the critical items, or none.
 
+> Browser QA is optional: driving the web app needs the **chrome-devtools MCP** configured in
+> Claude Code — the plugin's only external dependency. Without it, craft-qa still runs the
+> codebase checks and scores the rest, saying so rather than blocking.
+
 ## craft-slides
 
 Builds a presentation as a single self-contained HTML file — zero dependencies, authored at a
@@ -171,11 +175,17 @@ Navigate with arrow keys / space / swipe. Press **E** to edit text in place (⌘
 Tasachii-Tools/
 ├── .github/workflows/
 │   ├── link-check.yml           # CI — re-checks every Markdown link
-│   └── manifest-check.yml       # CI — versions, plugin validation, guard self-test
+│   └── manifest-check.yml       # CI — ruff, all guards (check-all), fault-injection suite
 ├── scripts/
-│   ├── check-versions.py        # README ↔ plugin-version drift guard
+│   ├── check-versions.py        # version ↔ README ↔ marketplace ↔ CHANGELOG consistency
 │   ├── check-plugins.py         # plugin.json + SKILL.md structural validation
-│   └── test_checks.py           # self-test for both guards
+│   ├── check-schema.py          # explicit manifest + frontmatter schema
+│   ├── check-references.py      # every SKILL-referenced path resolves; scripts are cwd-safe
+│   ├── check-links.py           # offline Markdown relative-link + anchor checker
+│   ├── check-triggers.py        # cross-skill trigger-collision + broad-word advisories
+│   └── check-all.py             # one-command runner for every guard
+├── tests/
+│   └── test_guards.py           # fault-injection self-test — proves each guard catches its drift
 ├── .claude-plugin/
 │   ├── marketplace.json         # marketplace manifest (name: tasachii-tools)
 │   └── README.md                # install guide
@@ -203,17 +213,39 @@ Tasachii-Tools/
 └── README.md
 ```
 
+## Testing
+
+Every guard is a small stdlib-Python `check(root)` under `scripts/`; run them all at once, then
+prove they actually bite:
+
+```bash
+python3 scripts/check-all.py           # all guards, one PASS/FAIL summary
+python3 -m unittest discover -s tests  # inject each fault class, assert the guard catches it
+```
+
+| Guard | Catches |
+| --- | --- |
+| `check-versions` | plugin ↔ README ↔ marketplace ↔ CHANGELOG version drift, bad semver, unrecorded bumps |
+| `check-plugins` | missing or malformed `plugin.json` / `SKILL.md` frontmatter |
+| `check-schema` | manifest + frontmatter schema — field types, name ↔ directory, description length, trigger presence |
+| `check-references` | a SKILL.md pointing at a missing `references/` · `scripts/` · `${CLAUDE_PLUGIN_ROOT}/…` path, or a cwd-relative runnable script |
+| `check-links` | broken relative Markdown links and heading anchors (offline; complements the lychee CI job) |
+| `check-triggers` | one trigger phrase claimed by two skills (error) and over-broad bare-word triggers (advisory) |
+
+`tests/test_guards.py` is the self-test: for each row it injects that exact fault into a throwaway
+copy of the repo and asserts the guard fails — a guard that can't fail is decoration.
+
 ## Versioning
 
 Each plugin is versioned independently in its own `plugin.json` — the number shown in the
-Plugins table above. The marketplace's `metadata.version` (currently `0.8.0`) is the **repo
+Plugins table above. The marketplace's `metadata.version` (currently `0.9.0`) is the **repo
 release** version: it bumps on each published release (a new plugin, or a notable change),
 while plugin versions move on their own — the two are not kept in lockstep.
 
-CI enforces the discipline: `check-versions.py` holds each plugin's `plugin.json` version and
-its Plugins-table row together and checks the marketplace version is semver, `check-plugins.py`
-validates every manifest and skill frontmatter, and `test_checks.py` self-tests both guards. A
-separate `link-check` re-checks every Markdown link on push, on PR, and weekly.
+CI enforces the discipline: `manifest-check` lints the guard scripts, runs `check-all.py` (all the
+guards in [Testing](#testing)), and runs the `tests/` fault-injection suite; a separate `link-check`
+re-checks every Markdown link on push, on PR, and weekly. The full release checklist lives in
+[`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## License
 

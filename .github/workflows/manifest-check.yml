@@ -2,24 +2,28 @@ name: Manifest check
 
 on:
   push:
-    paths: ["**/*.json", "**/*.md", "scripts/**", ".github/workflows/manifest-check.yml"]
+    paths: ["**/*.json", "**/*.md", "scripts/**", "tests/**", "plugins/**", ".github/workflows/manifest-check.yml"]
   pull_request:
-    paths: ["**/*.json", "**/*.md", "scripts/**", ".github/workflows/manifest-check.yml"]
+    paths: ["**/*.json", "**/*.md", "scripts/**", "tests/**", "plugins/**", ".github/workflows/manifest-check.yml"]
   workflow_dispatch: {}
 
 permissions:
   contents: read
 
+# A newer push to the same ref supersedes an in-flight run instead of piling up.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  versions:
+  guards:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Lint the guard scripts (ruff)
-        run: pipx run ruff check scripts/
-      - name: Plugin versions match the README; marketplace version is semver
-        run: python3 scripts/check-versions.py
-      - name: Plugin manifests and skill frontmatter are structurally valid
-        run: python3 scripts/check-plugins.py
-      - name: Guards self-test (pass on repo, catch injected drift)
-        run: python3 scripts/test_checks.py
+      - name: Lint the guard scripts and tests (ruff)
+        run: pipx run ruff check scripts/ tests/
+      - name: Run every marketplace guard
+        run: python3 scripts/check-all.py
+      - name: Self-test the guards (inject each fault class, assert it is caught)
+        run: python3 -m unittest discover -s tests -v

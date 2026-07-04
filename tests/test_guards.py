@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+"""Fault-injection self-test for every marketplace guard.
+
+A guard is only worth trusting if it fails when it should. For each class of drift this repo can
+suffer, this suite copies the repo's inputs into a temp dir, injects exactly that fault, and asserts
+the matching guard catches it — and, first, that all guards pass on the untouched repo. Pure stdlib
+`unittest`, no third-party runner, matching the repo's dependency-free house style.
+
+Run:  python3 -m unittest discover -s tests   (or)   python3 tests/test_guards.py
+"""
+import importlib.util
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+SCRIPTS = os.path.join(ROOT, "scripts")
+
+
+def _load(fname):
+    spec = importlib.util.spec_from_file_location(fname.replace("-", "_")[:-3], os.path.join(SCRIPTS, fname))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+VERSIONS = _load("check-versions.py")
+PLUGINS = _load("check-plugins.py")
+SCHEMA = _load("check-schema.py")
+REFERENCES = _load("check-references.py")
+LINKS = _load("check-links.py")
+TRIGGERS = _load("check-triggers.py")
+
+GUARDS = {
+    "versions": VERSIONS,
+    "plugins": PLUGINS,
+    "schema": SCHEMA,
+    "references": REFERENCES,
+    "links": LINKS,
+    "triggers": TRIGGERS,
+}
+
+# ---- small file helpers -------------------------------------------------------------------------
+
+
+def _read(path):
+    with open(path) as f:
+        return f.read()
+
+
+def _write(path, text):
+    with open(path, "w") as f:
+        f.write(text)
+
+
+def _edit(path, old, new):
+    _write(path, _read(path).replace(old, new, 1))
+
+
+def _edit_json(path, mutate):
+    with open(path) as f:
+        obj = json.load(f)
+    mutate(obj)
+    with open(path, "w") as f:
+        json.dump(obj, f, indent=2)
+
+
+def _fixture(tmp):
+    """Copy the inputs the guards read into a temp repo root."""
+    for d in (".claude-plugin", "plugins", "scripts"):
+        shutil.copytree(os.path.join(ROOT, d), os.path.join(tmp, d))
+    for f in ("README.md", "CHANGELOG.md", "CONTRIBUTING.md"):
+        shutil.copy(os.path.join(ROOT, f), os.path.join(tmp, f))
+
+
+def _skill(tmp, plugin, skill="__same__"):
+    skill = plugin if skill == "__same__" else skill
+    return os.path.join(tmp, "plugins", plugin, "skills", skill, "SKILL.md")
+
+
+def _plugin_json(tmp, plugin):
+    return os.path.join(tmp, "plugins", plugin, ".claude-plugin", "plugin.json")
+
+
+# ---- baseline: everything green on the real repo and on a fresh fixture --------------------------
+
+
+class TestBaseline(unittest.TestCase):
+    def test_real_repo_is_green(self):
+        for label, mod in GUARDS.items():
+            with self.subTest(guard=label):
+                self.assertEqual(mod.check(ROOT), [], f"{label} should pass on the real repo")
+
+    def test_fresh_fixture_is_green(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _fixture(tmp)
+            for label, mod in GUARDS.items():
+                with self.subTest(guard=label):
+                    self.assertEqual(mod.check(tmp), [], f"{label} should pass on an untouched fixture")
+
+
+# ---- fault injection ----------------------------------------------------------------------------
+
+
+class FaultCase(unittest.TestCase):
+    """Base: run `inject(tmp)`, assert `guard` catches it (and optionally that a message matches)."""
+
+    def assertCaught(self, guard, inject, contains=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            _fixture(tmp)
+            inject(tmp)
+            errors = GUARDS[guard].check(tmp)
+            self.assertTrue(errors, f"{guard} did not catch the injected fault")
+            if contains:
+                self.assertTrue(
+                    any(contains in e for e in errors),
+                    f"{guard} caught something, but no message contained {contains!r}: {errors}",
+                )
+
+
+class TestVersionDiscipline(FaultCase):
+    def test_plugin_readme_drift(self):
+        self.assertCaught("versions", lambda t: _edit(os.path.join(t, "README.md"),
+                          "| `craft-caffe` | 0.2.0 |", "| `craft-caffe` | 9.9.9 |"))
+
+    def test_marketplace_version_not_semver(self):
+        self.assertCaught("versions", lambda t: _edit_json(
+            os.path.join(t, ".claude-plugin/marketplace.json"),
+            lambda o: o["metadata"].__setitem__("version", "0.9")))
+
+    def test_marketplace_bumped_without_changelog(self):
+        self.assertCaught("versions", lambda t: _edit_json(
+            os.path.join(t, ".claude-plugin/marketplace.json"),
+            lambda o: o["metadata"].__setitem__("version", "9.9.9")),
+            contains="CHANGELOG newest entry")
+
+    def test_changelog_ahead_of_manifest(self):
+        self.assertCaught("versions", lambda t: _edit(os.path.join(t, "CHANGELOG.md"),
+                          "## 0.9.0 —", "## 9.9.9 — 2026-07-05\n\n### Changed\n- ghost\n\n## 0.9.0 —"),
+                          contains="CHANGELOG newest entry")
+
+    def test_stale_readme_version_mention(self):
+        self.assertCaught("versions", lambda t: _edit(os.path.join(t, "README.md"),
+                          "currently `0.9.0`", "currently `0.1.0`"), contains="currently")
+
+    def test_plugin_name_set_mismatch(self):
+        self.assertCaught("versions", lambda t: _edit(os.path.join(t, "README.md"),
+                          "| `craft-slides` | 0.1.2 |",
+                          "| `craft-ghost` | 1.0.0 | ghost |\n| `craft-slides` | 0.1.2 |"),
+                          contains="plugin-name mismatch")
+
+    def test_changelog_out_of_order(self):
+        self.assertCaught("versions", lambda t: _edit(os.path.join(t, "CHANGELOG.md"),
+                          "## 0.8.0 —", "## 0.9.9 —"), contains="strictly below")
+
+    def test_plugin_bump_not_recorded_in_changelog(self):
+        def inject(t):
+            _edit_json(_plugin_json(t, "craft-caffe"), lambda o: o.__setitem__("version", "0.2.7"))
+            _edit(os.path.join(t, "README.md"), "| `craft-caffe` | 0.2.0 |", "| `craft-caffe` | 0.2.7 |")
+        self.assertCaught("versions", inject, contains="never mentions")
+
+
+class TestSchema(FaultCase):
+    def test_plugin_json_missing_version(self):
+        self.assertCaught("schema", lambda t: _edit_json(_plugin_json(t, "craft-caffe"),
+                          lambda o: o.pop("version", None)))
+
+    def test_skill_frontmatter_name_mismatch(self):
+        self.assertCaught("schema", lambda t: _edit(_skill(t, "craft-caffe"),
+                          "name: craft-caffe", "name: wrongname"),
+                          contains="does not match its directory")
+
+    def test_skill_without_triggers(self):
+        def inject(t):
+            d = os.path.join(t, "plugins", "craft-caffe", "skills", "faketest")
+            os.makedirs(d)
+            _write(os.path.join(d, "SKILL.md"),
+                   "---\nname: faketest\ndescription: It just does some things quietly.\n---\n\nNothing here.\n")
+        self.assertCaught("schema", inject, contains="no triggers")
+
+
+class TestReferences(FaultCase):
+    def test_missing_skill_reference(self):
+        self.assertCaught("references", lambda t: _write(_skill(t, "craft-qa"),
+                          _read(_skill(t, "craft-qa")) + "\nSee `references/ghost.md` for details.\n"),
+                          contains="ghost.md")
+
+    def test_bare_runnable_script_path(self):
+        def inject(t):
+            open(os.path.join(t, "plugins/craft-slides/skills/craft-slides/scripts/exists.mjs"), "w").close()
+            _write(_skill(t, "craft-slides"),
+                   _read(_skill(t, "craft-slides")) + "\n```bash\nnode scripts/exists.mjs deck.html\n```\n")
+        self.assertCaught("references", inject, contains="cwd")
+
+    def test_missing_plugin_root_reference(self):
+        self.assertCaught("references", lambda t: _write(_skill(t, "craft-qa"),
+                          _read(_skill(t, "craft-qa")) + "\nRun `${CLAUDE_PLUGIN_ROOT}/nope/missing.mjs`.\n"),
+                          contains="nope/missing.mjs")
+
+
+class TestLinks(FaultCase):
+    def test_broken_relative_link(self):
+        self.assertCaught("links", lambda t: _write(os.path.join(t, "EXTRA.md"),
+                          "# Extra\n\nSee [the thing](does-not-exist.md).\n"), contains="does-not-exist.md")
+
+    def test_broken_anchor(self):
+        self.assertCaught("links", lambda t: _write(os.path.join(t, "EXTRA.md"),
+                          "# Extra\n\nJump to [nowhere](README.md#no-such-heading).\n"),
+                          contains="no-such-heading")
+
+
+class TestTriggers(FaultCase):
+    def test_cross_skill_collision(self):
+        def inject(t):
+            for plugin in ("craft-caffe", "craft-qa"):
+                p = _skill(t, plugin)
+                lines = _read(p).splitlines()
+                for i, ln in enumerate(lines):
+                    if ln.startswith("description:"):
+                        lines[i] = ln + " 'zzcollide'"
+                        break
+                _write(p, "\n".join(lines) + "\n")
+        self.assertCaught("triggers", inject, contains="zzcollide")
+
+
+# ---- the shipped Node checker's own argument guard ----------------------------------------------
+
+
+class TestScreenshotCheck(unittest.TestCase):
+    SCRIPT = os.path.join(ROOT, "plugins/craft-slides/skills/craft-slides/scripts/screenshot-check.mjs")
+
+    @unittest.skipIf(shutil.which("node") is None, "node not installed")
+    def test_usage_guard_exits_2(self):
+        r = subprocess.run(["node", self.SCRIPT], capture_output=True, text=True, timeout=30)
+        self.assertEqual(r.returncode, 2, f"expected exit 2 on missing arg, got {r.returncode}: {r.stderr}")
+        self.assertIn("usage", (r.stderr + r.stdout).lower())
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -129,11 +129,16 @@ notes) and `references/style-presets.md` (the chosen look) before writing. Then:
 
 ### Phase 4 — verify before delivering
 
-Do not declare the deck done from the source alone. Run the visual self-check:
+Do not declare the deck done from the source alone. Run the visual self-check. The checker
+ships **with this skill**, so call it by an absolute path resolved from the skill's own
+directory — not `scripts/…` relative to the deck's folder, where it does not exist:
 
 ```bash
-node scripts/screenshot-check.mjs <deck.html>
+node "${CLAUDE_PLUGIN_ROOT}/skills/craft-slides/scripts/screenshot-check.mjs" <deck.html>
 ```
+
+If `${CLAUDE_PLUGIN_ROOT}` is unset, resolve `scripts/screenshot-check.mjs` relative to this
+SKILL.md's own directory and run that absolute path instead.
 
 It screenshots each slide at 1920×1080 and reports any slide that overflows or overlaps. Fix
 every flagged slide (split content, reduce, or relayout — never shrink text to illegibility),
@@ -150,7 +155,8 @@ revise, deploy to a live URL, or export to PDF — without asking before you bui
 
 ## Reference files
 
-Read each only when its phase arrives, to keep context lean.
+Read each only when its phase arrives, to keep context lean. **All paths below are relative to
+this skill's own directory** — resolve them there, not in the deck's working folder.
 
 | File | What it holds | Read at |
 | --- | --- | --- |

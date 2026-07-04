@@ -12,9 +12,15 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same ref supersedes an in-flight run instead of piling up.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   links:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Check links

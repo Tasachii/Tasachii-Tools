@@ -36,10 +36,13 @@ Run the checks that exist, capture pass/fail and the real output. Map by stack:
 Don't fabricate a test suite that isn't there — record "no tests defined" as a finding, not a fake pass.
 
 ### 3. Web apps — drive a real browser (local, free)
+Browser QA has one **optional prerequisite** — the **chrome-devtools MCP** must be configured in
+Claude Code (it is the plugin's only external dependency). It degrades gracefully: without it, the
+codebase checks still run and you score the rest, noting the gap rather than blocking.
 If the target is a web app and a dev server is reachable (or you can start it), exercise the happy
-path through the **chrome-devtools MCP** (`mcp__chrome-devtools__*`) — local Chrome, no cloud, data
-stays on the machine: `navigate_page` → `take_snapshot` / `take_screenshot` → click / fill through the
-flow → `list_console_messages` + `list_network_requests` for JS errors and 4xx/5xx. Judge the
+path through `mcp__chrome-devtools__*` — local Chrome, no cloud, data stays on the machine:
+`navigate_page` → `take_snapshot` / `take_screenshot` → click / fill through the flow →
+`list_console_messages` + `list_network_requests` for JS errors and 4xx/5xx. Judge the
 screenshots yourself. If chrome-devtools isn't connected, say so and score the rest — don't block.
 
 ### 4. Score from four angles — each runs a five-point checklist

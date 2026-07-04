@@ -4,6 +4,65 @@ All notable changes to Tasachii-Tools are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Dates are UTC.
 
+## 0.9.0 — 2026-07-05
+
+### Added
+- **A real fault-injection test suite** (`tests/test_guards.py`, stdlib `unittest`). It proves every
+  guard fails when it should: for each class of drift it copies the repo, injects that one fault, and
+  asserts the guard catches it — plus a green-baseline check on the untouched repo. Replaces the
+  two-fault `scripts/test_checks.py`.
+- **Four new guards**, each a `check(root)` in the existing `scripts/` idiom:
+  - `check-schema.py` — explicit schema for `marketplace.json`, every `plugin.json`, and each
+    SKILL frontmatter (field types, name-matches-directory, description length, trigger presence).
+  - `check-references.py` — every `references/…`, `scripts/…`, `assets/…`, and `${CLAUDE_PLUGIN_ROOT}/…`
+    path a SKILL.md points at must exist, and a runnable script in a `bash` block must use an absolute
+    `${CLAUDE_PLUGIN_ROOT}` path — the check that would have caught the 0.8.1 self-check-path bug.
+  - `check-links.py` — offline relative-link and heading-anchor checker over all Markdown, a local
+    companion to the lychee CI job.
+  - `check-triggers.py` — cross-skill trigger-collision errors plus broad bare-word advisories.
+- `check-versions.py` grew CHANGELOG/README-consistency invariants: newest CHANGELOG entry equals the
+  marketplace version (catches a bump with no entry, or an entry with no bump), headers are semver and
+  strictly descending with real dates, the README ``currently `X` `` mention matches, the plugin-name
+  sets agree, and every plugin's current version is recorded in the CHANGELOG.
+- `scripts/check-all.py` — one-command local runner for all guards.
+- CONTRIBUTING gained a test-matrix table and the one-command way to run everything.
+
+### Changed
+- Marketplace `metadata.version` → 0.9.0 — a notable infra release (new test subsystem + guards + CI
+  hardening). Plugin bump: `craft-slides` 0.1.1 → 0.1.2; `craft-qa` (0.1.1), `craft-readme` (0.4.0),
+  and `craft-caffe` (0.2.0) are unchanged.
+- CI: `manifest-check` now runs `check-all.py` and the fault-injection suite; both workflows gained a
+  `timeout-minutes` cap and a `concurrency` group with `cancel-in-progress` so a stale run is
+  superseded instead of piling up.
+
+### Fixed
+- `craft-slides` self-check (`screenshot-check.mjs`) validates its argument and lazily imports
+  Playwright, so `node screenshot-check.mjs` prints usage (exit 2) even when Playwright is absent
+  (exit 3 with an install hint) instead of crashing on the import. (`craft-slides` 0.1.2)
+
+## 0.8.1 — 2026-07-05
+
+### Changed
+- Marketplace `metadata.version` → 0.8.1 — a maintenance release: two plugin fixes plus repo
+  hygiene. Plugin bumps: `craft-slides` 0.1.0 → 0.1.1, `craft-qa` 0.1.0 → 0.1.1; the others are
+  unchanged (`craft-readme` 0.4.0, `craft-caffe` 0.2.0).
+
+### Added
+- **craft-qa now declares its optional dependency.** The SKILL's web-app step and the README's
+  craft-qa section state that browser QA needs the **chrome-devtools MCP** configured (the plugin's
+  only external dependency) and that it degrades gracefully without it — the codebase checks still
+  run and it scores the rest. (`craft-qa` 0.1.1)
+- `CONTRIBUTING.md` — a short release checklist encoding the version-bump discipline the guard
+  scripts already enforce.
+- `.gitignore`: ignore `.ruff_cache/` (ruff's lint cache) explicitly, alongside `__pycache__/`.
+
+### Fixed
+- **craft-slides visual self-check path.** Phase 4 instructed `node scripts/screenshot-check.mjs`,
+  a path that resolves only from the skill's own directory — not the deck's working folder where the
+  command runs — so verification could fail with "Cannot find module". It now calls the checker by an
+  absolute path (`${CLAUDE_PLUGIN_ROOT}/skills/craft-slides/scripts/screenshot-check.mjs`) with a
+  skill-relative fallback, and the reference table notes its paths are skill-relative. (`craft-slides` 0.1.1)
+
 ## 0.8.0 — 2026-06-30
 
 ### Changed

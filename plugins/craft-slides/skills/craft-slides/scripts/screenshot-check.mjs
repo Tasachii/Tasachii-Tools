@@ -11,9 +11,8 @@
 // Needs Playwright (auto-installs Chromium on first run):
 //   npm i -D playwright   # or:  npx playwright install chromium
 //
-// Exit code 0 = all slides clean · 1 = at least one slide has an issue.
+// Exit codes: 0 = all slides clean · 1 = a slide has an issue · 2 = bad usage · 3 = Playwright missing.
 
-import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
 import { mkdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -25,6 +24,17 @@ if (!htmlArg) {
 }
 const htmlPath = resolve(htmlArg);
 const outDir = resolve(process.argv[3] || dirname(htmlPath) + '/.craft-slides-check');
+
+// The usage check above runs before this, so `node screenshot-check.mjs` reports usage even without
+// Playwright installed. Import it lazily and fail with an actionable message when it is absent.
+let chromium;
+try {
+  ({ chromium } = await import('playwright'));
+} catch {
+  console.error('screenshot-check: Playwright is required — `npm i -D playwright` (or `npx playwright install chromium`).');
+  process.exit(3);
+}
+
 mkdirSync(outDir, { recursive: true });
 
 const W = 1920, H = 1080;
