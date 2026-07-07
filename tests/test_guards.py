@@ -140,12 +140,12 @@ class TestVersionDiscipline(FaultCase):
 
     def test_changelog_ahead_of_manifest(self):
         self.assertCaught("versions", lambda t: _edit(os.path.join(t, "CHANGELOG.md"),
-                          "## 0.9.0 —", "## 9.9.9 — 2026-07-05\n\n### Changed\n- ghost\n\n## 0.9.0 —"),
+                          "## 0.10.0 —", "## 9.9.9 — 2026-07-07\n\n### Changed\n- ghost\n\n## 0.10.0 —"),
                           contains="CHANGELOG newest entry")
 
     def test_stale_readme_version_mention(self):
         self.assertCaught("versions", lambda t: _edit(os.path.join(t, "README.md"),
-                          "currently `0.9.0`", "currently `0.1.0`"), contains="currently")
+                          "currently `0.10.0`", "currently `0.1.0`"), contains="currently")
 
     def test_plugin_name_set_mismatch(self):
         self.assertCaught("versions", lambda t: _edit(os.path.join(t, "README.md"),

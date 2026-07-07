@@ -4,6 +4,25 @@ All notable changes to Tasachii-Tools are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Dates are UTC.
 
+## 0.10.0 — 2026-07-07
+
+### Added
+- **`craft-mind` 0.1.0** — four thinking-partner skills, the marketplace's first non-build
+  plugin. Skill bodies are Thai-first with bilingual triggers; artifacts persist under
+  `~/Documents` (decision journals, roadmaps, tutoring progress) so they outlive the session:
+  - `grill-me` — stress-tests a plan: steelman first, six attack lenses (assumptions, numbers,
+    premortem, second-order effects, opportunity cost, bias), then severity-ranked weaknesses,
+    kill criteria, and the cheapest test of the riskiest assumption.
+  - `decide` — weighted decision matrix with a forced third option, per-cell reasoning, a
+    sensitivity check, one-way/two-way-door framing, and a decision journal under
+    `~/Documents/decisions/` for later calibration.
+  - `roadmap` — breaks a big goal into a week-by-week plan designed backwards from a
+    demo-able end state: hands-on missions, a Definition of Done per week, riskiest-first
+    ordering, a 20% buffer, saved with checkboxes to `~/Documents/roadmaps/`.
+  - `sensei` — example-first tutoring in chat (real problem → runnable example → theory →
+    mission), closed by a Feynman check and a quiz; progress persists to `~/Documents/sensei/`
+    for spaced repetition.
+
 ## 0.9.0 — 2026-07-05
 
 ### Added

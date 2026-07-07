@@ -10,7 +10,7 @@ no telemetry; everything runs locally inside Claude Code.
 
 - [Quick start](#quick-start)
 - [Plugins](#plugins)
-- [craft-readme](#craft-readme) · [craft-caffe](#craft-caffe) · [craft-qa](#craft-qa) · [craft-slides](#craft-slides)
+- [craft-readme](#craft-readme) · [craft-caffe](#craft-caffe) · [craft-qa](#craft-qa) · [craft-slides](#craft-slides) · [craft-mind](#craft-mind)
 - [Repository layout](#repository-layout)
 - [Testing](#testing) · [Versioning](#versioning) · [License](#license)
 
@@ -45,6 +45,7 @@ Developing the marketplace locally instead of from GitHub:
 | `craft-caffe` | 0.2.0 | Keeps the Mac awake for long jobs — a thin `caffeinate` wrapper with on / off / status. macOS only (guards non-macOS). |
 | `craft-qa` | 0.1.1 | Smoke-tests and QAs a project, scores it from four angles (CTO · tech lead · UX/UI · QA), and lists every fixable flaw. Asks before fixing. |
 | `craft-slides` | 0.1.2 | Builds a self-contained HTML slide deck that designs itself around the topic — grounded in real content, Thai/English aware, with presenter notes and a 1920×1080 overflow self-check. |
+| `craft-mind` | 0.1.0 | Thinking-partner set: stress-tests a plan (grill-me), runs a weighted decision matrix (decide), breaks a goal into a week-by-week plan (roadmap), and tutors example-first (sensei). Thai-first skill bodies. |
 
 Every plugin is a **skill**, not a flag-driven command: you talk to Claude Code normally and
 the skill activates when it detects what you want. Each one reads the real project before it
@@ -169,6 +170,24 @@ Navigate with arrow keys / space / swipe. Press **E** to edit text in place (⌘
 | Density | Present-ready — an explanatory line on the slide plus a hidden speaker note, not telegraphic headlines. |
 | Output | One self-contained `.html`, fixed 1920×1080 stage, inline edit + speaker notes, deploy / PDF on request. |
 
+## craft-mind
+
+Four thinking-partner skills — the reasoning tools next to the build tools above. Skill
+bodies are Thai-first with bilingual triggers; each grounds itself in the user's real numbers
+(asks rather than invents) and writes its artifacts under `~/Documents`, so the record
+outlives any one session.
+
+| You type in Claude Code | What happens |
+| --- | --- |
+| `grill me` · `ค้านหน่อย` · `หาจุดอ่อน` | Stress-tests the plan: steelman first, six attack lenses, then severity-ranked weaknesses, kill criteria, and the cheapest test of the riskiest assumption |
+| `decide` · `เลือกอะไรดี` · `ลังเล` | Weighted decision matrix with per-cell reasoning, a sensitivity check, one-way/two-way-door framing, and a clear recommendation |
+| `roadmap` · `วางแผนเรียน` | Breaks a big goal into a week-by-week plan designed backwards from a demo-able end state — hands-on missions, a Definition of Done per week, checkpoints |
+| `สอน X หน่อย` · `teach me X` · `quiz me` | Example-first tutoring in chat: real problem → runnable example → theory → mission, closed by a Feynman check and a quiz |
+
+> Artifacts live outside the plugin — decision journals in `~/Documents/decisions/`, roadmaps
+> in `~/Documents/roadmaps/`, tutoring progress in `~/Documents/sensei/`. Uninstall the plugin
+> and the records stay.
+
 ## Repository layout
 
 ```text
@@ -203,12 +222,15 @@ Tasachii-Tools/
 │   │   └── skills/craft-qa/
 │   │       ├── SKILL.md                       # the four-angle QA procedure
 │   │       └── references/rubric.md           # 10-point scale + output format
-│   └── craft-slides/
+│   ├── craft-slides/
+│   │   ├── .claude-plugin/plugin.json
+│   │   └── skills/craft-slides/
+│   │       ├── SKILL.md                       # the deck builder + workflow
+│   │       ├── references/                    # viewport-base.css, presets, thai-bilingual, architecture, verifying
+│   │       └── scripts/screenshot-check.mjs   # Playwright overflow/overlap checker
+│   └── craft-mind/
 │       ├── .claude-plugin/plugin.json
-│       └── skills/craft-slides/
-│           ├── SKILL.md                       # the deck builder + workflow
-│           ├── references/                    # viewport-base.css, presets, thai-bilingual, architecture, verifying
-│           └── scripts/screenshot-check.mjs   # Playwright overflow/overlap checker
+│       └── skills/                            # grill-me · decide · roadmap · sensei (one SKILL.md each)
 ├── CHANGELOG.md
 └── README.md
 ```
@@ -238,7 +260,7 @@ copy of the repo and asserts the guard fails — a guard that can't fail is deco
 ## Versioning
 
 Each plugin is versioned independently in its own `plugin.json` — the number shown in the
-Plugins table above. The marketplace's `metadata.version` (currently `0.9.0`) is the **repo
+Plugins table above. The marketplace's `metadata.version` (currently `0.10.0`) is the **repo
 release** version: it bumps on each published release (a new plugin, or a notable change),
 while plugin versions move on their own — the two are not kept in lockstep.
 
