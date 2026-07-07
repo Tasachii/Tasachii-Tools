@@ -4,6 +4,27 @@ All notable changes to Tasachii-Tools are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Dates are UTC.
 
+## 0.11.0 — 2026-07-08
+
+### Added
+- **Four role-specific plugins, 14 skills** — the marketplace's first coverage of domain work
+  beyond general tools. All Thai-first with bilingual triggers; artifacts persist under
+  `~/Documents` or the target repo.
+  - **`craft-data` 0.1.0** — `pipeline-review` (eight-lens DAG/model audit, silent-failure
+    first), `sql-surgeon` (EXPLAIN-plan-driven query tuning with before/after proof),
+    `data-contract` (four-layer contract + generated dbt/GE/pydantic tests), `de-interview`
+    (scored mock interviews with weak-spot tracking in `~/Documents/interview-prep/`).
+  - **`craft-ml` 0.1.0** — `ml-baseline` (metric → leak-free split → dumbest baseline → one
+    eval harness, enforced in order), `leak-check` (seven-leak audit with a trust verdict on
+    the reported metric), `experiment-log` (hypothesis-first `EXPERIMENTS.md` ledger in-repo).
+  - **`craft-stack` 0.1.0** — `feature-spec` (one-page spec before code, read from the real
+    codebase), `api-design` (endpoint design/review against the repo's own conventions),
+    `db-schema` (schema from query patterns + expand-contract migrations).
+  - **`craft-uni` 0.1.0** — `cram` (cheat-sheet + active-recall bank + backward schedule),
+    `assignment-plan` (rubric-anchored task breakdown, flags what to ask the instructor),
+    `term-map` (whole-term collision-aware timeline), `prof-email` (register-correct Thai/EN
+    email; never invents the reason). Coaches and checks — does not do graded work.
+
 ## 0.10.0 — 2026-07-07
 
 ### Added

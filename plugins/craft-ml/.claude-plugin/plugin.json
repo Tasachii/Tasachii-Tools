@@ -1,0 +1,8 @@
+{
+  "name": "craft-ml",
+  "version": "0.1.0",
+  "description": "ML discipline in three skills: ml-baseline forces the boring-first workflow (the right metric, a leak-free split, the dumbest baseline, one shared eval harness), leak-check audits training code for data leakage and its cousins and rules on whether the reported metric can be trusted, and experiment-log keeps a hypothesis-first ledger of every run inside the repo.",
+  "author": {
+    "name": "Phasathat Jaruchitsophon"
+  }
+}

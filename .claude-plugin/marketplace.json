@@ -5,7 +5,7 @@
   },
   "metadata": {
     "description": "Phasathat's personal Claude Code skills — calm, precise tools for everyday development work.",
-    "version": "0.10.0"
+    "version": "0.11.0"
   },
   "plugins": [
     {
@@ -32,6 +32,26 @@
       "name": "craft-mind",
       "source": "./plugins/craft-mind",
       "description": "Four thinking-partner skills — grill-me stress-tests a plan (steelman first, six attack lenses, kill criteria); decide runs a weighted decision matrix with a sensitivity check and a decision journal; roadmap breaks a big goal into a week-by-week plan with hands-on missions and measurable checkpoints; sensei tutors any topic example-first with Feynman checks, quizzes, and persistent progress. Skill bodies are Thai-first with bilingual triggers."
+    },
+    {
+      "name": "craft-data",
+      "source": "./plugins/craft-data",
+      "description": "Data-engineering workbench — pipeline-review audits DAGs and models for silent-failure modes (idempotency, backfill, late data, schema drift); sql-surgeon reads real EXPLAIN plans and rewrites slow queries with proof; data-contract drafts producer-consumer contracts and generates enforcing tests; de-interview runs scored mock interviews with persistent weak-spot tracking. Thai-first skill bodies."
+    },
+    {
+      "name": "craft-ml",
+      "source": "./plugins/craft-ml",
+      "description": "ML discipline — ml-baseline forces the boring-first workflow (right metric, leak-free split, dumbest baseline, one eval harness); leak-check audits training code for data leakage and rules on whether the reported metric can be trusted; experiment-log keeps a hypothesis-first ledger of every run in the repo. Thai-first skill bodies."
+    },
+    {
+      "name": "craft-stack",
+      "source": "./plugins/craft-stack",
+      "description": "Full-stack design bench — feature-spec turns a feature idea into a one-page spec before any code; api-design designs or reviews endpoints for consistency with the codebase's real conventions; db-schema designs schemas from real query patterns and plans expand-contract migrations that don't break production. Thai-first skill bodies."
+    },
+    {
+      "name": "craft-uni",
+      "source": "./plugins/craft-uni",
+      "description": "University-student toolkit — cram turns slides and past exams into a cheat-sheet plus an active-recall question bank and a backward-planned schedule; assignment-plan breaks a brief into deadline-anchored tasks and flags what to ask the instructor first; term-map merges every course's deadlines into one collision-aware timeline; prof-email drafts register-correct Thai or English email to instructors. Thai-first skill bodies."
     }
   ]
 }

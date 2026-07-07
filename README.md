@@ -11,6 +11,7 @@ no telemetry; everything runs locally inside Claude Code.
 - [Quick start](#quick-start)
 - [Plugins](#plugins)
 - [craft-readme](#craft-readme) · [craft-caffe](#craft-caffe) · [craft-qa](#craft-qa) · [craft-slides](#craft-slides) · [craft-mind](#craft-mind)
+- [craft-data](#craft-data) · [craft-ml](#craft-ml) · [craft-stack](#craft-stack) · [craft-uni](#craft-uni)
 - [Repository layout](#repository-layout)
 - [Testing](#testing) · [Versioning](#versioning) · [License](#license)
 
@@ -46,6 +47,10 @@ Developing the marketplace locally instead of from GitHub:
 | `craft-qa` | 0.1.1 | Smoke-tests and QAs a project, scores it from four angles (CTO · tech lead · UX/UI · QA), and lists every fixable flaw. Asks before fixing. |
 | `craft-slides` | 0.1.2 | Builds a self-contained HTML slide deck that designs itself around the topic — grounded in real content, Thai/English aware, with presenter notes and a 1920×1080 overflow self-check. |
 | `craft-mind` | 0.1.0 | Thinking-partner set: stress-tests a plan (grill-me), runs a weighted decision matrix (decide), breaks a goal into a week-by-week plan (roadmap), and tutors example-first (sensei). Thai-first skill bodies. |
+| `craft-data` | 0.1.0 | Data-engineering set: audits pipelines for silent-failure modes (pipeline-review), tunes slow SQL from real EXPLAIN plans (sql-surgeon), drafts enforceable data contracts (data-contract), and runs scored DE mock interviews (de-interview). |
+| `craft-ml` | 0.1.0 | ML-discipline set: forces baseline-and-eval first (ml-baseline), audits training code for data leakage (leak-check), and keeps a hypothesis-first experiment ledger (experiment-log). |
+| `craft-stack` | 0.1.0 | Full-stack design set: writes a one-page feature spec before code (feature-spec), designs/reviews consistent endpoints (api-design), and plans schemas + safe migrations (db-schema). |
+| `craft-uni` | 0.1.0 | University set: builds exam cheat-sheets + recall banks (cram), plans assignments from the rubric (assignment-plan), maps a whole term's deadlines (term-map), and drafts email to instructors (prof-email). |
 
 Every plugin is a **skill**, not a flag-driven command: you talk to Claude Code normally and
 the skill activates when it detects what you want. Each one reads the real project before it
@@ -188,6 +193,56 @@ outlives any one session.
 > in `~/Documents/roadmaps/`, tutoring progress in `~/Documents/sensei/`. Uninstall the plugin
 > and the records stay.
 
+## craft-data
+
+Four data-engineering skills. Each reads the real pipeline or query before it judges, and each
+targets the failures that a generic code review misses — the ones where the job stays green but
+the data is wrong.
+
+| You type in Claude Code | What happens |
+| --- | --- |
+| `ตรวจ pipeline` · `pipeline review` · `รีวิว dbt` | Audits a DAG/model across eight lenses (idempotency, backfill, late data, schema drift, incremental correctness, …), ranked silent-failure first |
+| `query นี้ช้า` · `optimize query` · `explain plan` | Reads the real EXPLAIN plan, finds the bottleneck, rewrites cheapest-fix-first, and proves the before/after numbers |
+| `data contract` · `กัน schema พัง` | Drafts a four-layer producer↔consumer contract and generates the tests that enforce it (dbt / Great Expectations / pydantic) |
+| `ซ้อมสัมภาษณ์ de` · `mock interview` | Live SQL on a real scratch DB, layered system-design questioning, STAR behavioral — scored, with weak spots tracked across sessions |
+
+## craft-ml
+
+Three skills that enforce the discipline most ML mistakes come from skipping — a trustworthy
+number before a fancy model.
+
+| You type in Claude Code | What happens |
+| --- | --- |
+| `เริ่มโปรเจกต์ ml` · `ทำ baseline` | Locks the order: right metric → leak-free split → dumbest baseline → one shared eval harness, each as runnable code |
+| `เช็ค leakage` · `ทำไม accuracy สูงผิดปกติ` | Audits training code for the seven classic leaks and rules on whether the reported metric can be trusted |
+| `จดการทดลอง` · `experiment log` | Keeps a hypothesis-first `EXPERIMENTS.md` in the repo — one change per run, a verdict per run, a 3-line brief on reopen |
+
+## craft-stack
+
+Three skills for the decisions made before and around the code — where a full-stack feature is
+usually won or lost.
+
+| You type in Claude Code | What happens |
+| --- | --- |
+| `จะทำฟีเจอร์...` · `feature spec` | Turns a feature idea into a one-page spec (non-goals, edge-case table, API contract, test list) after reading the real codebase |
+| `ออกแบบ api` · `รีวิว api` | Designs or reviews endpoints for status-code / error-shape / pagination consistency with the conventions already in the repo |
+| `ออกแบบ db` · `วางแผน migration` | Designs a schema from real query patterns and plans an expand-contract migration that won't lock or break production |
+
+## craft-uni
+
+Four skills for the student side of the desk — grounded in the real syllabus and rubric, never
+inventing a date or a grade, and never doing the graded work for you.
+
+| You type in Claude Code | What happens |
+| --- | --- |
+| `จะสอบ...` · `เตรียมสอบ` · `cram` | Turns slides + past exams into a priority-ordered cheat-sheet, an active-recall question bank, and a backward-planned schedule |
+| `ได้งานมา` · `assignment` | Breaks a brief into deadline-anchored tasks from the rubric and flags the ambiguities worth asking the instructor before starting |
+| `วางแผนเทอม` · `term plan` | Merges every course's deadlines and exams into one timeline and warns of collision weeks ahead of time |
+| `ร่างเมลหาอาจารย์` · `email professor` | Drafts a register-correct Thai or English email to an instructor or TA — never inventing the reason or excuse |
+
+> The craft-uni skills coach and check; they don't write the graded work. Artifacts persist
+> under `~/Documents` (`cram/`, `assignments/`, `term-map/`) so the plan outlives the session.
+
 ## Repository layout
 
 ```text
@@ -228,9 +283,21 @@ Tasachii-Tools/
 │   │       ├── SKILL.md                       # the deck builder + workflow
 │   │       ├── references/                    # viewport-base.css, presets, thai-bilingual, architecture, verifying
 │   │       └── scripts/screenshot-check.mjs   # Playwright overflow/overlap checker
-│   └── craft-mind/
+│   ├── craft-mind/
+│   │   ├── .claude-plugin/plugin.json
+│   │   └── skills/                            # grill-me · decide · roadmap · sensei (one SKILL.md each)
+│   ├── craft-data/
+│   │   ├── .claude-plugin/plugin.json
+│   │   └── skills/                            # pipeline-review · sql-surgeon · data-contract · de-interview
+│   ├── craft-ml/
+│   │   ├── .claude-plugin/plugin.json
+│   │   └── skills/                            # ml-baseline · leak-check · experiment-log
+│   ├── craft-stack/
+│   │   ├── .claude-plugin/plugin.json
+│   │   └── skills/                            # feature-spec · api-design · db-schema
+│   └── craft-uni/
 │       ├── .claude-plugin/plugin.json
-│       └── skills/                            # grill-me · decide · roadmap · sensei (one SKILL.md each)
+│       └── skills/                            # cram · assignment-plan · term-map · prof-email
 ├── CHANGELOG.md
 └── README.md
 ```
@@ -260,7 +327,7 @@ copy of the repo and asserts the guard fails — a guard that can't fail is deco
 ## Versioning
 
 Each plugin is versioned independently in its own `plugin.json` — the number shown in the
-Plugins table above. The marketplace's `metadata.version` (currently `0.10.0`) is the **repo
+Plugins table above. The marketplace's `metadata.version` (currently `0.11.0`) is the **repo
 release** version: it bumps on each published release (a new plugin, or a notable change),
 while plugin versions move on their own — the two are not kept in lockstep.
 

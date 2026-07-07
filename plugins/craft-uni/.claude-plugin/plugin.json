@@ -1,0 +1,8 @@
+{
+  "name": "craft-uni",
+  "version": "0.1.0",
+  "description": "University-student toolkit in four skills: cram turns slides and past exams into a dense cheat-sheet plus an active-recall question bank and a backward-planned study schedule, assignment-plan breaks a brief into deadline-anchored tasks and flags the ambiguities worth asking the instructor first, term-map merges every course's deliverables and exams into one timeline that warns of collision weeks, and prof-email drafts register-correct Thai or English email to instructors and TAs.",
+  "author": {
+    "name": "Phasathat Jaruchitsophon"
+  }
+}
