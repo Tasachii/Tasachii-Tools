@@ -6,7 +6,7 @@ A deck is not done because the HTML was written. It is done when every slide has
 ## The self-check
 
 ```bash
-node scripts/screenshot-check.mjs path/to/deck.html
+node "${CLAUDE_PLUGIN_ROOT}/skills/craft-slides/scripts/screenshot-check.mjs" path/to/deck.html
 ```
 
 The script (Playwright + headless Chromium) walks every `.slide`, makes it visible at the
@@ -21,7 +21,18 @@ authored 1920×1080 size, measures overflow, screenshots it, and prints a JSON r
 `clean: true` and exit 0 means every slide fits. Otherwise each problem names the slide, how
 far content spills (px), and the offending element.
 
-First run installs Chromium (~once): `npx playwright install chromium` if it isn't present.
+If `CLAUDE_PLUGIN_ROOT` is unavailable, resolve the checker relative to the installed
+`craft-slides` skill directory. The deck itself stays zero-dependency; only this development
+checker needs Playwright. Install it in the deck/consumer checkout, then install Chromium once:
+
+```bash
+npm install --no-save playwright
+npx playwright install chromium
+```
+
+The checker resolves Playwright from its plugin, the deck directory, or the current checkout.
+In CI or when the dependency lives in a separate tool checkout, set
+`CRAFT_SLIDES_PLAYWRIGHT_ROOT` to the directory containing `node_modules/playwright`.
 
 ## What counts as a problem
 
@@ -30,7 +41,13 @@ First run installs Chromium (~once): `npx playwright install chromium` if it isn
 | `scrollOverflow.y > 2` or `boxOverflow.y > 2` | content taller than the slide — it's cut off at the bottom |
 | `boxOverflow.x > 2` | content wider than the stage — bleeding off the side |
 | `clipped` lists an element | that element's box extends past the slide edge |
-| panels visually stacked in the screenshot | overlap — a `scrollHeight` check alone won't catch this; **look at the PNG** |
+| `overlaps` lists an element pair | two visible, meaningful painted/layout/text boxes collide |
+
+The overlap check deliberately ignores structural parent/child containment and elements marked
+`.decorative`, `.decoration`, or `data-overlap-ignore`. For a painted element that intentionally
+overlaps real content, add `data-overlap-allow` to that element.
+Use these annotations only for deliberate composition, not to silence an unexplained collision.
+Heuristics can still miss complex inline glyph collisions, so **look at every generated PNG** before delivery.
 
 ## Fixing — in order
 

@@ -1,0 +1,10 @@
+<!doctype html>
+<html><style>
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .deck-stage, .slide { width: 1920px; height: 1080px; }
+  .slide { position: relative; overflow: auto; }
+  .too-wide { width: 2100px; height: 100px; background: #d33; }
+</style><body><main class="deck-stage"><section class="slide active visible">
+  <div class="too-wide">This content overflows the authored stage.</div>
+</section></main></body></html>

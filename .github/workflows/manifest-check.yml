@@ -21,9 +21,15 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - name: Install craft-slides checker dependencies
+        run: npm ci
+      - name: Install headless Chromium
+        run: npx playwright install --with-deps chromium
       - name: Lint the guard scripts and tests (ruff)
         run: pipx run ruff check scripts/ tests/
       - name: Run every marketplace guard
         run: python3 scripts/check-all.py
       - name: Self-test the guards (inject each fault class, assert it is caught)
         run: python3 -m unittest discover -s tests -v
+      - name: Exercise craft-slides visual checker fixtures
+        run: npm run test:screenshot-check

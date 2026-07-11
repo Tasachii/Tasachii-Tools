@@ -6,11 +6,12 @@ Static invariants (all decidable from a single working tree):
 - The marketplace `metadata.version` is valid semver.
 - The README "Versioning" prose mention (``currently `X.Y.Z` ``) matches the marketplace version.
 - The plugin-name set in `marketplace.json` equals the set of rows in the README table.
+- The install guide lists every marketplace plugin in both its install commands and plugin table.
 - The CHANGELOG's newest entry equals the marketplace version — so a marketplace bump without a
   matching CHANGELOG entry, or a CHANGELOG entry ahead of the manifest, is caught in both directions.
 - Every CHANGELOG header is `## X.Y.Z — YYYY-MM-DD`, semver, a real date, strictly descending.
-- Each plugin's current version string appears somewhere in the CHANGELOG — a plugin bump that was
-  never recorded is caught.
+- Each plugin's current version appears on the same CHANGELOG line as that plugin's name — a plugin
+  bump cannot borrow another plugin's coincidentally identical version entry.
 
 Plugin versions and the marketplace (repo release) version are independent — this does NOT require
 them to match each other, only that each is internally consistent with where it is written down.
@@ -60,6 +61,36 @@ def _changelog_headers(text):
     return out
 
 
+def _install_guide_names(text):
+    """Return (install command names, ## Plugins table names) from .claude-plugin/README.md."""
+    commands = set(re.findall(r"/plugin install ([\w-]+)@tasachii-tools", text))
+    table, in_plugins = set(), False
+    for line in text.splitlines():
+        s = line.strip()
+        if s.startswith("## "):
+            in_plugins = s.lower() == "## plugins"
+            continue
+        if in_plugins and s.startswith("|"):
+            cells = [c.strip().strip("`") for c in s.strip("|").split("|")]
+            if cells and re.fullmatch(r"craft-[\w-]+", cells[0]):
+                table.add(cells[0])
+    return commands, table
+
+
+def _changelog_plugin_version_pairs(text):
+    """Associate versions only with the nearest plugin token before the next plugin token."""
+    pairs = set()
+    plugin_token = re.compile(r"(?<![\w-])`?(craft-[\w-]+)`?(?![\w-])")
+    version_token = re.compile(r"(?<!\d)(\d+\.\d+\.\d+)(?!\d)")
+    for line in text.splitlines():
+        plugins = list(plugin_token.finditer(line))
+        for index, match in enumerate(plugins):
+            end = plugins[index + 1].start() if index + 1 < len(plugins) else len(line)
+            segment = line[match.end():end]
+            pairs.update((match.group(1), version.group(1)) for version in version_token.finditer(segment))
+    return pairs
+
+
 def check(root="."):
     errors = []
     mkt = _load_json(os.path.join(root, ".claude-plugin/marketplace.json"))
@@ -88,6 +119,15 @@ def check(root="."):
             "plugin-name mismatch between marketplace.json and the README table "
             f"(only in marketplace: {only_mkt}; only in README: {only_readme})"
         )
+
+    guide = _read(os.path.join(root, ".claude-plugin/README.md"))
+    guide_commands, guide_table = _install_guide_names(guide)
+    for label, names in (("install commands", guide_commands), ("Plugins table", guide_table)):
+        if names != mkt_names:
+            errors.append(
+                f"install guide {label} plugin-name mismatch "
+                f"(missing: {sorted(mkt_names - names)}; extra: {sorted(names - mkt_names)})"
+            )
 
     # README prose mention of the marketplace version.
     mention = re.search(r"currently `(\d+\.\d+\.\d+)`", readme)
@@ -121,10 +161,12 @@ def check(root="."):
                 errors.append(f"CHANGELOG line {ln}: {ver} is not strictly below the entry above it")
             prev = tup
 
-    # Each plugin's current version must be recorded somewhere in the CHANGELOG.
+    # Each plugin's current version must be recorded together with that plugin name. Searching only
+    # for the number lets an undocumented bump pass whenever another plugin already uses it.
+    recorded_pairs = _changelog_plugin_version_pairs(changelog)
     for name, ver in table.items():
-        if not re.search(rf"(?<!\d){re.escape(ver)}(?!\d)", changelog):
-            errors.append(f"CHANGELOG never mentions {name}'s current version {ver}")
+        if (name, ver) not in recorded_pairs:
+            errors.append(f"CHANGELOG never records {name} at its current version {ver}")
 
     return errors
 

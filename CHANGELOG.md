@@ -4,6 +4,37 @@ All notable changes to Tasachii-Tools are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Dates are UTC.
 
+## 0.11.1 — 2026-07-11
+
+### Added
+- **Executable craft-slides browser fixtures.** Clean, horizontal-overflow, edge-clipped,
+  meaningful-card-overlap, intentional-decorative-overlap, and zero-slide decks now exercise the
+  real checker in headless Chromium. CI installs a pinned Playwright development dependency and
+  runs the fixture suite; generated decks remain single-file and zero-dependency.
+
+### Changed
+- Marketplace `metadata.version` → 0.11.1. Plugin bump: `craft-slides` 0.1.2 → 0.1.3;
+  `craft-readme` 0.4.0, `craft-caffe` 0.2.0, `craft-qa` 0.1.1, `craft-mind` 0.1.0,
+  `craft-data` 0.1.0, `craft-ml` 0.1.0, `craft-stack` 0.1.0, and `craft-uni` 0.1.0 are unchanged.
+
+### Fixed
+- **craft-slides overlap verification.** The screenshot checker now compares visible, meaningful
+  painted/layout boxes and semantic or positioned text boxes, reports intersection pairs, rejects
+  missing/zero-slide decks, and provides explicit `data-overlap-allow` / `data-overlap-ignore`
+  annotations for intentional composition.
+  Structural containment and named decorative classes are excluded to reduce false positives.
+- **craft-slides Playwright resolution.** The checker can load Playwright from the plugin, deck
+  directory, current consumer checkout, or `CRAFT_SLIDES_PLAYWRIGHT_ROOT` in CI. The verification
+  reference now uses the absolute plugin-root command and documents dependency setup without adding
+  a runtime dependency to generated decks. (`craft-slides` 0.1.3)
+- **Release guard false-negatives.** CHANGELOG validation now associates each plugin name with its
+  own nearby version instead of accepting the same number anywhere in the file. Fault tests cover
+  both cross-plugin collisions and multiple plugins on one line.
+- **Marketplace install-guide drift.** The install guide now lists all nine plugins, and the version
+  guard requires its install commands and plugin table to match the marketplace name set.
+- **craft-readme template comment.** Replaced an invalid nested HTML comment token so template
+  instructions remain hidden when rendered. (`craft-readme` 0.4.0)
+
 ## 0.11.0 — 2026-07-08
 
 ### Added

@@ -1,6 +1,6 @@
 <!--
 README skeleton for craft-readme, shaped like references/example-tododesu.md.
-Copy this file, then replace every <!-- TODO --> with a VERIFIED fact.
+Copy this file, then replace every TODO marker with a VERIFIED fact.
 Keep the section order; delete sections that genuinely do not apply.
 Use ## headings (no --- rules between them). Keep code blocks clean — no comment
 unless a command's purpose isn't obvious.

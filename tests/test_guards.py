@@ -140,18 +140,27 @@ class TestVersionDiscipline(FaultCase):
 
     def test_changelog_ahead_of_manifest(self):
         self.assertCaught("versions", lambda t: _edit(os.path.join(t, "CHANGELOG.md"),
-                          "## 0.11.0 —", "## 9.9.9 — 2026-07-08\n\n### Changed\n- ghost\n\n## 0.11.0 —"),
+                          "## 0.11.1 —", "## 9.9.9 — 2026-07-11\n\n### Changed\n- ghost\n\n## 0.11.1 —"),
                           contains="CHANGELOG newest entry")
 
     def test_stale_readme_version_mention(self):
         self.assertCaught("versions", lambda t: _edit(os.path.join(t, "README.md"),
-                          "currently `0.11.0`", "currently `0.1.0`"), contains="currently")
+                          "currently `0.11.1`", "currently `0.1.0`"), contains="currently")
 
     def test_plugin_name_set_mismatch(self):
         self.assertCaught("versions", lambda t: _edit(os.path.join(t, "README.md"),
-                          "| `craft-slides` | 0.1.2 |",
-                          "| `craft-ghost` | 1.0.0 | ghost |\n| `craft-slides` | 0.1.2 |"),
+                          "| `craft-slides` | 0.1.3 |",
+                          "| `craft-ghost` | 1.0.0 | ghost |\n| `craft-slides` | 0.1.3 |"),
                           contains="plugin-name mismatch")
+
+    def test_install_guide_cannot_omit_a_marketplace_plugin(self):
+        def inject(t):
+            guide = os.path.join(t, ".claude-plugin/README.md")
+            _edit(guide, "/plugin install craft-uni@tasachii-tools\n", "")
+            lines = [line for line in _read(guide).splitlines() if not line.startswith("| `craft-uni` |")]
+            _write(guide, "\n".join(lines) + "\n")
+
+        self.assertCaught("versions", inject, contains="install guide")
 
     def test_changelog_out_of_order(self):
         self.assertCaught("versions", lambda t: _edit(os.path.join(t, "CHANGELOG.md"),
@@ -161,7 +170,24 @@ class TestVersionDiscipline(FaultCase):
         def inject(t):
             _edit_json(_plugin_json(t, "craft-caffe"), lambda o: o.__setitem__("version", "0.2.7"))
             _edit(os.path.join(t, "README.md"), "| `craft-caffe` | 0.2.0 |", "| `craft-caffe` | 0.2.7 |")
-        self.assertCaught("versions", inject, contains="never mentions")
+        self.assertCaught("versions", inject, contains="never records")
+
+    def test_plugin_cannot_borrow_another_plugins_changelog_version(self):
+        def inject(t):
+            _edit_json(_plugin_json(t, "craft-data"), lambda o: o.__setitem__("version", "0.2.0"))
+            _edit(os.path.join(t, "README.md"), "| `craft-data` | 0.1.0 |", "| `craft-data` | 0.2.0 |")
+
+        # 0.2.0 already exists for craft-caffe; craft-data still needs its own record.
+        self.assertCaught("versions", inject, contains="craft-data at its current version 0.2.0")
+
+    def test_plugin_cannot_borrow_version_from_same_multi_plugin_line(self):
+        def inject(t):
+            _edit_json(_plugin_json(t, "craft-readme"), lambda o: o.__setitem__("version", "0.2.0"))
+            _edit(os.path.join(t, "README.md"), "| `craft-readme` | 0.4.0 |", "| `craft-readme` | 0.2.0 |")
+
+        # The catalog changelog line contains craft-readme 0.4.0 and then craft-caffe 0.2.0.
+        # The latter version belongs only to craft-caffe, despite sharing the same physical line.
+        self.assertCaught("versions", inject, contains="craft-readme at its current version 0.2.0")
 
 
 class TestSchema(FaultCase):

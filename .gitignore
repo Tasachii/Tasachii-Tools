@@ -13,3 +13,6 @@
 __pycache__/
 *.pyc
 .ruff_cache/
+
+# Node (development-only browser checker)
+node_modules/

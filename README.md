@@ -45,7 +45,7 @@ Developing the marketplace locally instead of from GitHub:
 | `craft-readme` | 0.4.0 | Writes and rewrites project READMEs in a fact-only house style. Reads the real code or asks — never invents facts. |
 | `craft-caffe` | 0.2.0 | Keeps the Mac awake for long jobs — a thin `caffeinate` wrapper with on / off / status. macOS only (guards non-macOS). |
 | `craft-qa` | 0.1.1 | Smoke-tests and QAs a project, scores it from four angles (CTO · tech lead · UX/UI · QA), and lists every fixable flaw. Asks before fixing. |
-| `craft-slides` | 0.1.2 | Builds a self-contained HTML slide deck that designs itself around the topic — grounded in real content, Thai/English aware, with presenter notes and a 1920×1080 overflow self-check. |
+| `craft-slides` | 0.1.3 | Builds a self-contained HTML slide deck that designs itself around the topic — grounded in real content, Thai/English aware, with presenter notes and a 1920×1080 overflow/overlap self-check. |
 | `craft-mind` | 0.1.0 | Thinking-partner set: stress-tests a plan (grill-me), runs a weighted decision matrix (decide), breaks a goal into a week-by-week plan (roadmap), and tutors example-first (sensei). Thai-first skill bodies. |
 | `craft-data` | 0.1.0 | Data-engineering set: audits pipelines for silent-failure modes (pipeline-review), tunes slow SQL from real EXPLAIN plans (sql-surgeon), drafts enforceable data contracts (data-contract), and runs scored DE mock interviews (de-interview). |
 | `craft-ml` | 0.1.0 | ML-discipline set: forces baseline-and-eval first (ml-baseline), audits training code for data leakage (leak-check), and keeps a hypothesis-first experiment ledger (experiment-log). |
@@ -327,7 +327,7 @@ copy of the repo and asserts the guard fails — a guard that can't fail is deco
 ## Versioning
 
 Each plugin is versioned independently in its own `plugin.json` — the number shown in the
-Plugins table above. The marketplace's `metadata.version` (currently `0.11.0`) is the **repo
+Plugins table above. The marketplace's `metadata.version` (currently `0.11.1`) is the **repo
 release** version: it bumps on each published release (a new plugin, or a notable change),
 while plugin versions move on their own — the two are not kept in lockstep.
 

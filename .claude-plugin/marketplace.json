@@ -5,7 +5,7 @@
   },
   "metadata": {
     "description": "Phasathat's personal Claude Code skills — calm, precise tools for everyday development work.",
-    "version": "0.11.0"
+    "version": "0.11.1"
   },
   "plugins": [
     {
@@ -26,7 +26,7 @@
     {
       "name": "craft-slides",
       "source": "./plugins/craft-slides",
-      "description": "Build a zero-dependency HTML slide deck that designs itself around the topic — grounded in your real content (a repo, URL, or file, never invented), Thai/English bilingual-aware, with presenter notes and an automatic 1920x1080 overflow self-check. Defaults to a fast one-shot; offers an interview only on request."
+      "description": "Build a zero-dependency HTML slide deck that designs itself around the topic — grounded in your real content (a repo, URL, or file, never invented), Thai/English bilingual-aware, with presenter notes and an automatic 1920x1080 overflow/overlap self-check. Defaults to a fast one-shot; offers an interview only on request."
     },
     {
       "name": "craft-mind",
