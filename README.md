@@ -417,7 +417,7 @@ copy of the repo and asserts the guard fails — a guard that can't fail is deco
 ## Versioning
 
 Each plugin is versioned independently in its own `plugin.json` — the number shown in the
-Plugins table above. The marketplace's `metadata.version` (currently `0.12.0`) is the **repo
+Plugins table above. The marketplace's `metadata.version` (currently `0.12.1`) is the **repo
 release** version: it bumps on each published release (a new plugin, or a notable change),
 while plugin versions move on their own — the two are not kept in lockstep.
 

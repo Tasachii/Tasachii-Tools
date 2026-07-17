@@ -29,6 +29,10 @@ jobs:
         run: pipx run ruff check scripts/ tests/
       - name: Run every marketplace guard
         run: python3 scripts/check-all.py
+      - name: Validate the marketplace manifest with the Claude CLI
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          claude plugin validate .
       - name: Self-test the guards (inject each fault class, assert it is caught)
         run: python3 -m unittest discover -s tests -v
       - name: Exercise craft-slides visual checker fixtures

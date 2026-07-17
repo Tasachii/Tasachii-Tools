@@ -35,6 +35,10 @@ REFERENCES = _load("check-references.py")
 LINKS = _load("check-links.py")
 TRIGGERS = _load("check-triggers.py")
 CODEX = _load("check-codex-compat.py")
+SHELL = _load("check-shell.py")
+
+with open(os.path.join(ROOT, ".claude-plugin", "marketplace.json")) as _f:
+    MARKETPLACE_VERSION = json.load(_f)["metadata"]["version"]
 
 GUARDS = {
     "versions": VERSIONS,
@@ -44,6 +48,7 @@ GUARDS = {
     "links": LINKS,
     "triggers": TRIGGERS,
     "codex-compat": CODEX,
+    "shell": SHELL,
 }
 
 # ---- small file helpers -------------------------------------------------------------------------
@@ -141,13 +146,14 @@ class TestVersionDiscipline(FaultCase):
             contains="CHANGELOG newest entry")
 
     def test_changelog_ahead_of_manifest(self):
+        cur = f"## {MARKETPLACE_VERSION} —"
         self.assertCaught("versions", lambda t: _edit(os.path.join(t, "CHANGELOG.md"),
-                          "## 0.12.0 —", "## 9.9.9 — 2026-07-13\n\n### Changed\n- ghost\n\n## 0.12.0 —"),
+                          cur, f"## 9.9.9 — 2026-07-18\n\n### Changed\n- ghost\n\n{cur}"),
                           contains="CHANGELOG newest entry")
 
     def test_stale_readme_version_mention(self):
         self.assertCaught("versions", lambda t: _edit(os.path.join(t, "README.md"),
-                          "currently `0.12.0`", "currently `0.1.0`"), contains="currently")
+                          f"currently `{MARKETPLACE_VERSION}`", "currently `0.1.0`"), contains="currently")
 
     def test_plugin_name_set_mismatch(self):
         self.assertCaught("versions", lambda t: _edit(os.path.join(t, "README.md"),
@@ -258,6 +264,21 @@ class TestCodexCompat(FaultCase):
                 "`${CLAUDE_PLUGIN_ROOT}` is unset, resolve it relative to this skill's own "
                 "directory.\n"))
             self.assertEqual(CODEX.check(tmp), [], "a documented fallback must satisfy the guard")
+
+
+class TestShell(FaultCase):
+    @unittest.skipUnless(shutil.which("shellcheck"), "shellcheck not installed")
+    def test_bad_repo_script(self):
+        # A real script with cd-without-exit must fail the full-severity pass.
+        self.assertCaught("shell", lambda t: _write(os.path.join(t, "scripts", "bad.sh"),
+                          "#!/bin/bash\ncd /nowhere\nrm -rf ./*\n"), contains="bad.sh")
+
+    @unittest.skipUnless(shutil.which("shellcheck"), "shellcheck not installed")
+    def test_bad_skill_snippet(self):
+        # A SKILL.md bash fence is checked at warning severity (style notes stay allowed).
+        self.assertCaught("shell", lambda t: _write(_skill(t, "craft-caffe"),
+                          _read(_skill(t, "craft-caffe")) + "\n```bash\ncd /tmp\n```\n"),
+                          contains="bash fence")
 
 
 class TestTriggers(FaultCase):

@@ -4,6 +4,15 @@ All notable changes to Tasachii-Tools are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Dates are UTC.
 
+## 0.12.1 — 2026-07-18
+
+### Added
+- `check-shell.py` guard: shellchecks `scripts/*.sh` at full severity and every plugin
+  SKILL.md ```bash fence at warning severity (documentation placeholders like `<name>`
+  are neutralized first), wired into `check-all.py` with fault-injection self-tests.
+- CI now validates the marketplace manifest with the Claude CLI
+  (`claude plugin validate .`) on every run.
+
 ## 0.12.0 — 2026-07-13
 
 ### Added
