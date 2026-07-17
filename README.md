@@ -10,8 +10,9 @@ no telemetry; everything runs locally inside Claude Code.
 
 - [Quick start](#quick-start)
 - [Plugins](#plugins)
-- [craft-readme](#craft-readme) · [craft-caffe](#craft-caffe) · [craft-qa](#craft-qa) · [craft-slides](#craft-slides) · [craft-mind](#craft-mind)
+- [craft-readme](#craft-readme) · [craft-caffe](#craft-caffe) · [craft-qa](#craft-qa) · [craft-slides](#craft-slides) · [craft-html](#craft-html) · [craft-mind](#craft-mind)
 - [craft-data](#craft-data) · [craft-ml](#craft-ml) · [craft-stack](#craft-stack) · [craft-uni](#craft-uni)
+- [Using with Codex](#using-with-codex)
 - [Repository layout](#repository-layout)
 - [Testing](#testing) · [Versioning](#versioning) · [License](#license)
 
@@ -25,10 +26,13 @@ Add the marketplace inside Claude Code, then install the plugins you want:
 /plugin install craft-caffe@tasachii-tools
 /plugin install craft-qa@tasachii-tools
 /plugin install craft-slides@tasachii-tools
+/plugin install craft-html@tasachii-tools
 ```
 
 Restart Claude Code once so the skills load, then trigger by intent — say `tsc` to fix a
-README, `/caffe` to keep the Mac awake, `/qa` to score a project, or `/slides` to build a deck.
+README, `/caffe` to keep the Mac awake, `/qa` to score a project, `/slides` to build a deck, or
+`/html` to build a landing page. The same plugins install into Codex too — see
+[Using with Codex](#using-with-codex).
 
 Developing the marketplace locally instead of from GitHub:
 
@@ -46,6 +50,7 @@ Developing the marketplace locally instead of from GitHub:
 | `craft-caffe` | 0.2.0 | Keeps the Mac awake for long jobs — a thin `caffeinate` wrapper with on / off / status. macOS only (guards non-macOS). |
 | `craft-qa` | 0.1.1 | Smoke-tests and QAs a project, scores it from four angles (CTO · tech lead · UX/UI · QA), and lists every fixable flaw. Asks before fixing. |
 | `craft-slides` | 0.1.3 | Builds a self-contained HTML slide deck that designs itself around the topic — grounded in real content, Thai/English aware, with presenter notes and a 1920×1080 overflow/overlap self-check. |
+| `craft-html` | 0.1.0 | Builds a self-contained, responsive HTML page (landing page, one-pager, docs) that designs itself around the topic — grounded in real content, dark-mode + Thai/English aware, with a phone/tablet/desktop horizontal-overflow self-check. |
 | `craft-mind` | 0.1.0 | Thinking-partner set: stress-tests a plan (grill-me), runs a weighted decision matrix (decide), breaks a goal into a week-by-week plan (roadmap), and tutors example-first (sensei). Thai-first skill bodies. |
 | `craft-data` | 0.1.0 | Data-engineering set: audits pipelines for silent-failure modes (pipeline-review), tunes slow SQL from real EXPLAIN plans (sql-surgeon), drafts enforceable data contracts (data-contract), and runs scored DE mock interviews (de-interview). |
 | `craft-ml` | 0.1.0 | ML-discipline set: forces baseline-and-eval first (ml-baseline), audits training code for data leakage (leak-check), and keeps a hypothesis-first experiment ledger (experiment-log). |
@@ -175,6 +180,56 @@ Navigate with arrow keys / space / swipe. Press **E** to edit text in place (⌘
 | Density | Present-ready — an explanatory line on the slide plus a hidden speaker note, not telegraphic headlines. |
 | Output | One self-contained `.html`, fixed 1920×1080 stage, inline edit + speaker notes, deploy / PDF on request. |
 
+## craft-html
+
+Builds a landing page, one-pager, personal site, or docs page as a single self-contained HTML
+file — no npm, no build step, no framework. It is the page sibling of `craft-slides`: where a
+deck is a fixed 16:9 stage, a page is fluid and reflows from a 360 px phone to a wide desktop,
+ships a dark mode, and is authored around the subject. It improves on a plain page generator in
+six ways:
+
+- **Grounds content** in your real material (a repo, URL, or file) — never invents a metric,
+  logo, testimonial, or name; it asks or leaves a visible `[[TODO]]`.
+- **Responsive + dark mode are first-class** — one fluid layout, a `prefers-color-scheme` theme,
+  and semantic, accessible HTML, not a desktop-only mock that breaks on a phone.
+- **Thai/English is first-class** — correct font pairing, mixed-script (pangu) spacing, and TH/EN
+  layouts; no synthetic italic or uppercase on Thai.
+- **Verifies itself** — loads the page at phone/tablet/desktop widths and fixes horizontal
+  overflow, off-canvas elements, or console errors before handing it over.
+- **Offline on request** — web fonts by default; ask for an offline build and it drops to a
+  system-font stack so the one file needs no network.
+- **Auto by default** — no interview unless asked; one strong design, shown.
+
+The look is chosen *for the topic* — a distinctive display face, a committed palette that survives
+dark mode, one atmospheric device — never generic AI-slop. A brand or contact is treated as
+content, so the page ships nameless and asks rather than assuming.
+
+### How to use it
+
+| You type in Claude Code | What happens |
+| --- | --- |
+| `/html` · `make a landing page` · `ทำเว็บเพจ` | Builds a page — grounds content, picks a design, generates, self-verifies, opens it |
+| `turn this repo into a landing page` · `<path>` · `<url>` | Reads the real source first, then builds from it |
+| `one-pager` · `single-page site` · `สร้างเว็บ` | The same — one self-contained, responsive `.html` |
+| `improve this page.html` | Reads the page, keeps its design system, re-verifies after edits |
+
+After it builds, it offers to deploy to a live URL or produce an offline (no-network) build.
+
+> The responsive self-check needs Node + Playwright (it installs Chromium on first run); without
+> them it falls back to a manual multi-viewport pass and says so. The generated page itself is a
+> single file with zero runtime dependencies.
+
+### Design decisions
+
+| Topic | Decision |
+| --- | --- |
+| Content | Grounded, never invented — read the source, ask, or leave a visible `[[TODO]]`. A made-up testimonial on a landing page is the failure this prevents. |
+| Names | A brand / author / contact is content — asked for, never defaulted. The skill ships nameless so anyone can use it. |
+| Responsiveness | One fluid layout, mobile-first, no fixed page width; a horizontal scrollbar at any width is a defect the verify step catches — never hidden with `overflow-x: hidden`. |
+| Dark mode | Colours are CSS variables with a `prefers-color-scheme` dark theme; an optional toggle can override the OS preference. |
+| Thai | First-class: every font stack carries a Thai face, mixed script gets pangu spacing, no synthetic italic or uppercase on Thai. |
+| Output | One self-contained `.html`; web fonts by default, an offline system-font build on request; deploy on request. |
+
 ## craft-mind
 
 Four thinking-partner skills — the reasoning tools next to the build tools above. Skill
@@ -243,6 +298,32 @@ inventing a date or a grade, and never doing the graded work for you.
 > The craft-uni skills coach and check; they don't write the graded work. Artifacts persist
 > under `~/Documents` (`cram/`, `assignments/`, `term-map/`) so the plan outlives the session.
 
+## Using with Codex
+
+Every plugin here runs unchanged in [Codex](https://github.com/openai/codex) as well as Claude
+Code — Codex reads the same marketplace format, so `codex plugin marketplace add` copies the same
+`SKILL.md` files verbatim. Install from a terminal:
+
+```bash
+codex plugin marketplace add Tasachii/Tasachii-Tools
+codex plugin add craft-html@tasachii-tools     # …or any plugin by name
+```
+
+Or install every plugin into whichever tools are on your PATH — Claude Code, Codex, or both — in
+one command:
+
+```bash
+scripts/install.sh                 # auto-detects claude and codex
+scripts/install.sh --tool codex    # or claude / both
+```
+
+Portability is enforced, not hoped for. The `check-codex-compat` guard fails the build if any
+skill hard-depends on something Claude Code provides and Codex does not — chiefly
+`${CLAUDE_PLUGIN_ROOT}`, which Codex does not export, so every skill that runs a shipped script
+also spells out a fallback resolving it relative to the skill's own directory. See
+[Cross-tool portability](CONTRIBUTING.md#cross-tool-portability-claude-code-and-codex) in
+`CONTRIBUTING.md`.
+
 ## Repository layout
 
 ```text
@@ -257,7 +338,9 @@ Tasachii-Tools/
 │   ├── check-references.py      # every SKILL-referenced path resolves; scripts are cwd-safe
 │   ├── check-links.py           # offline Markdown relative-link + anchor checker
 │   ├── check-triggers.py        # cross-skill trigger-collision + broad-word advisories
-│   └── check-all.py             # one-command runner for every guard
+│   ├── check-codex-compat.py    # every skill stays portable to Codex (${CLAUDE_PLUGIN_ROOT} fallback)
+│   ├── check-all.py             # one-command runner for every guard
+│   └── install.sh               # install every plugin into Claude Code and/or Codex
 ├── tests/
 │   └── test_guards.py           # fault-injection self-test — proves each guard catches its drift
 ├── .claude-plugin/
@@ -283,6 +366,12 @@ Tasachii-Tools/
 │   │       ├── SKILL.md                       # the deck builder + workflow
 │   │       ├── references/                    # viewport-base.css, presets, thai-bilingual, architecture, verifying
 │   │       └── scripts/screenshot-check.mjs   # Playwright overflow/overlap checker
+│   ├── craft-html/
+│   │   ├── .claude-plugin/plugin.json
+│   │   └── skills/craft-html/
+│   │       ├── SKILL.md                       # the page builder + workflow
+│   │       ├── references/                    # base.css, design-system, page-architecture, thai-bilingual, verifying
+│   │       └── scripts/page-check.mjs         # Playwright horizontal-overflow / off-canvas checker
 │   ├── craft-mind/
 │   │   ├── .claude-plugin/plugin.json
 │   │   └── skills/                            # grill-me · decide · roadmap · sensei (one SKILL.md each)
@@ -320,6 +409,7 @@ python3 -m unittest discover -s tests  # inject each fault class, assert the gua
 | `check-references` | a SKILL.md pointing at a missing `references/` · `scripts/` · `${CLAUDE_PLUGIN_ROOT}/…` path, or a cwd-relative runnable script |
 | `check-links` | broken relative Markdown links and heading anchors (offline; complements the lychee CI job) |
 | `check-triggers` | one trigger phrase claimed by two skills (error) and over-broad bare-word triggers (advisory) |
+| `check-codex-compat` | a skill that would break on Codex — a `${CLAUDE_PLUGIN_ROOT}` use with no unset-fallback (error), or a hard-coded Claude-only tool token (advisory) |
 
 `tests/test_guards.py` is the self-test: for each row it injects that exact fault into a throwaway
 copy of the repo and asserts the guard fails — a guard that can't fail is decoration.
@@ -327,7 +417,7 @@ copy of the repo and asserts the guard fails — a guard that can't fail is deco
 ## Versioning
 
 Each plugin is versioned independently in its own `plugin.json` — the number shown in the
-Plugins table above. The marketplace's `metadata.version` (currently `0.11.1`) is the **repo
+Plugins table above. The marketplace's `metadata.version` (currently `0.12.0`) is the **repo
 release** version: it bumps on each published release (a new plugin, or a notable change),
 while plugin versions move on their own — the two are not kept in lockstep.
 

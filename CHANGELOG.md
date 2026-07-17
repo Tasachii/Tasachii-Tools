@@ -4,6 +4,36 @@ All notable changes to Tasachii-Tools are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Dates are UTC.
 
+## 0.12.0 — 2026-07-13
+
+### Added
+- **New plugin `craft-html` 0.1.0.** Builds a single self-contained, responsive HTML page — a
+  landing page, one-pager, personal site, or docs page — that designs itself around the topic and
+  is grounded in the user's real content (never invented). Fluid from phone to desktop with a
+  `prefers-color-scheme` dark theme, first-class Thai/English typography, and a semantic,
+  accessible skeleton. The page sibling of `craft-slides`: one `.html`, no build step. Ships
+  `references/` (base.css, design-system, page-architecture, thai-bilingual, verifying) and a
+  Playwright `page-check.mjs` that loads the page at 390/768/1440 px and reports horizontal
+  overflow, off-canvas elements, or console errors.
+- **Cross-tool portability guard.** `check-codex-compat.py` keeps every skill runnable on Codex as
+  well as Claude Code: it fails the build when a SKILL.md invokes a shipped script through
+  `${CLAUDE_PLUGIN_ROOT}` (which Codex does not export) without a fallback that resolves the script
+  relative to the skill's own directory, and raises an advisory for hard-coded Claude-only tool
+  tokens. Added to `check-all.py`, the CI run, and the `tests/` fault-injection suite.
+- **One-command installer.** `scripts/install.sh` registers the marketplace and installs every
+  plugin into Claude Code, Codex, or both — enumerating plugins from the checkout so it never
+  drifts from the catalog, and skipping anything already installed. A README "Using with Codex"
+  section and CONTRIBUTING portability rule document the contract.
+- **craft-html browser fixtures.** A clean responsive page and a horizontal-overflow page exercise
+  the real checker in headless Chromium via `npm run test:page-check`; the generated page stays a
+  single zero-dependency file.
+
+### Changed
+- Marketplace `metadata.version` → 0.12.0. New plugin: `craft-html` 0.1.0. All existing plugin
+  versions are unchanged (`craft-readme` 0.4.0, `craft-caffe` 0.2.0, `craft-qa` 0.1.1,
+  `craft-slides` 0.1.3, `craft-mind` 0.1.0, `craft-data` 0.1.0, `craft-ml` 0.1.0,
+  `craft-stack` 0.1.0, `craft-uni` 0.1.0).
+
 ## 0.11.1 — 2026-07-11
 
 ### Added

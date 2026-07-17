@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Clean responsive fixture</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font: 16px/1.6 system-ui, sans-serif; }
+    img, svg { max-width: 100%; height: auto; display: block; }
+    p, h1 { overflow-wrap: break-word; }
+    .wrap { width: min(1120px, 92vw); margin-inline: auto; padding: 2rem; }
+    .grid { display: grid; gap: 1rem;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+    .card { background: #f0eee9; padding: 1rem; border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>A page that reflows cleanly at every width</h1>
+    <p>No fixed pixel widths, images constrained, long tokens wrap. This fixture must report no
+      horizontal overflow at phone, tablet, or desktop.</p>
+    <div class="grid">
+      <div class="card">One</div>
+      <div class="card">Two</div>
+      <div class="card">Three</div>
+    </div>
+  </main>
+</body>
+</html>

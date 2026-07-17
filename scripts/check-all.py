@@ -19,6 +19,7 @@ GUARDS = [
     ("references", "check-references.py"),
     ("links", "check-links.py"),
     ("triggers", "check-triggers.py"),
+    ("codex-compat", "check-codex-compat.py"),
 ]
 
 
@@ -38,6 +39,9 @@ def main():
         if label == "triggers":
             for trigger, skills in mod.advisories(root):
                 print(f"  · advisory: broad trigger {trigger!r} ({', '.join(skills)})")
+        if label == "codex-compat":
+            for skill, tokens in mod.advisories(root):
+                print(f"  · advisory: {skill} names Claude-only tool(s) {tokens} — check it degrades on Codex")
         if errors:
             print(f"FAIL {label}: {len(errors)} problem(s)")
             for e in errors:

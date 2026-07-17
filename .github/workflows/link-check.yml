@@ -34,5 +34,6 @@ jobs:
             --no-progress --verbose
             --exclude-path plugins/craft-readme/skills/craft-readme/references
             --exclude-path plugins/craft-slides/skills/craft-slides/references
+            --exclude-path plugins/craft-html/skills/craft-html/references
             "**/*.md"
           fail: true

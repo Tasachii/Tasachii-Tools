@@ -31,8 +31,25 @@ python3 -m unittest discover -s tests  # inject each fault class, assert the gua
 
 `tests/test_guards.py` is the self-test — for each fault class (version drift, a missing SKILL
 reference, a cwd-relative script path, a broken link or anchor, a trigger collision, a schema
-violation) it injects that fault into a throwaway copy and asserts the guard fails. Add a guard? Add
-its fault-injection case in the same file, or it doesn't count.
+violation, a Codex-incompatible `${CLAUDE_PLUGIN_ROOT}` reference) it injects that fault into a
+throwaway copy and asserts the guard fails. Add a guard? Add its fault-injection case in the same
+file, or it doesn't count.
+
+## Cross-tool portability (Claude Code **and** Codex)
+
+Every skill must run on both hosts. The marketplace installs unchanged into Codex
+(`codex plugin marketplace add …` copies the same `SKILL.md` files verbatim), so a skill only
+breaks on Codex when its body assumes something Claude Code provides and Codex does not. Two rules
+keep them portable, enforced by `check-codex-compat.py`:
+
+- **`${CLAUDE_PLUGIN_ROOT}` needs a fallback.** Claude Code exports it when running a plugin skill;
+  Codex does not. Any SKILL.md that runs a shipped script through `${CLAUDE_PLUGIN_ROOT}/…` must
+  also say what to do when it is unset — resolve the script relative to the skill's own directory.
+  This is a hard error.
+- **No hard dependence on a Claude-only tool.** Naming a Claude-only host tool (e.g. the
+  `claude-in-chrome` MCP) is fine only as an optional, gracefully-degrading path; the guard raises
+  a non-fatal advisory so it gets a human check. Generic tools available to both hosts (e.g.
+  `chrome-devtools`) are fine.
 
 ## Before you push
 

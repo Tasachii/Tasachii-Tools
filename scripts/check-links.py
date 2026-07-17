@@ -16,6 +16,7 @@ import sys
 EXCLUDE_DIRS = (
     "plugins/craft-readme/skills/craft-readme/references",
     "plugins/craft-slides/skills/craft-slides/references",
+    "plugins/craft-html/skills/craft-html/references",
     ".git",
     ".omc",
     ".ruff_cache",

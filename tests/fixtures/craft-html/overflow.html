@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Horizontal-overflow fixture</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font: 16px/1.6 system-ui, sans-serif; }
+    /* A fixed pixel width wider than a phone viewport — the classic responsive defect. */
+    .too-wide { width: 900px; height: 48px; background: #c0392b; color: #fff; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>This page scrolls sideways on a phone</h1>
+    <div class="too-wide" id="wide">A 900px block that cannot shrink below the viewport.</div>
+  </main>
+</body>
+</html>

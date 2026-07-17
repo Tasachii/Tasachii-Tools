@@ -1,0 +1,117 @@
+/* ============================================================
+   craft-html · RESPONSIVE BASE — mandatory base styles.
+   Copy this ENTIRE file into the page's <style> block, then
+   layer the chosen theme tokens and section layouts on top.
+
+   The page is fluid: it reflows from a ~360px phone to a wide
+   desktop. There is no fixed page width — content is held to a
+   readable measure and centred. Colours are variables with a
+   light and a dark theme.
+   ============================================================ */
+
+/* 1 · Reset — predictable box model, no default margins */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body, h1, h2, h3, h4, p, figure, blockquote, ul, ol, dl, dd { margin: 0; }
+ul[role="list"], ol[role="list"] { list-style: none; padding: 0; }
+
+/* 2 · Theme tokens. Redefine these in your page's :root to reskin;
+       the dark block below flips them for prefers-color-scheme. */
+:root {
+  --bg:        #ffffff;   /* page background */
+  --surface:   #f6f5f2;   /* raised panels/cards */
+  --ink:       #17140f;   /* primary text */
+  --muted:     #5b554c;   /* secondary text — keep AA on --bg */
+  --accent:    #a23b2c;   /* one committed accent */
+  --line:      #e4e0d8;   /* hairlines/borders */
+  --focus:     #2f53d8;   /* focus ring — must contrast both themes */
+
+  --measure:   68ch;                    /* readable line length */
+  --wrap:      min(1120px, 92vw);       /* section content width */
+  --step:      clamp(1rem, 0.9rem + 0.5vw, 1.125rem);   /* fluid body size */
+  --h1:        clamp(2rem, 1.3rem + 3.6vw, 3.75rem);
+  --h2:        clamp(1.5rem, 1.1rem + 2vw, 2.5rem);
+  --gap:       clamp(1rem, 0.6rem + 2vw, 2rem);
+  --section-y: clamp(3rem, 2rem + 6vw, 7rem);
+  --radius:    14px;
+
+  --f-body:    system-ui, -apple-system, "Segoe UI", sans-serif;  /* override per design */
+  --f-display: var(--f-body);
+}
+
+/* 3 · Dark theme — flips the tokens. A manual [data-theme] override
+       (set by an optional toggle) wins over the OS preference. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131110; --surface: #1c1a17; --ink: #f2ede3; --muted: #b3ab9d;
+    --accent: #e6795f; --line: #34302a; --focus: #8fb0ff;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131110; --surface: #1c1a17; --ink: #f2ede3; --muted: #b3ab9d;
+  --accent: #e6795f; --line: #34302a; --focus: #8fb0ff;
+}
+
+/* 4 · Base document */
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: var(--step);
+  line-height: 1.6;
+  min-height: 100dvh;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 5 · Fluid media — the single most common source of overflow.
+       Every embedded object stays inside its column. */
+img, picture, video, canvas, svg, iframe { max-width: 100%; height: auto; display: block; }
+
+/* 6 · Long tokens (URLs, code, Thai without spaces) wrap instead of
+       forcing a horizontal scrollbar. */
+p, li, h1, h2, h3, h4, a, td, th, dd, blockquote, figcaption { overflow-wrap: break-word; }
+pre { overflow-x: auto; max-width: 100%; }
+
+/* 7 · Layout helpers */
+.wrap { width: var(--wrap); margin-inline: auto; }
+.section { padding-block: var(--section-y); }
+.prose { max-width: var(--measure); }
+.grid { display: grid; gap: var(--gap); }
+.auto-grid { display: grid; gap: var(--gap);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+
+/* 8 · Type */
+h1 { font-family: var(--f-display); font-size: var(--h1); line-height: 1.05; }
+h2 { font-family: var(--f-display); font-size: var(--h2); line-height: 1.12; }
+a { color: var(--accent); }
+
+/* 9 · Accessibility — visible focus, skip-link, screen-reader-only text */
+:where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px;
+}
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.skip-link {
+  position: absolute; left: 8px; top: -48px; z-index: 100;
+  background: var(--accent); color: var(--bg); padding: 10px 14px; border-radius: 8px;
+  transition: top .2s;
+}
+.skip-link:focus { top: 8px; }
+
+/* 10 · Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+  }
+}
+
+/* 11 · Negating a CSS function needs calc(-1 * …). A bare leading
+        minus (e.g. -clamp(...)) is silently dropped by browsers.
+
+   Do NOT add `overflow-x: hidden` to html/body to silence a sideways
+   scrollbar — it hides the bug from the verify step. Fix the element
+   that overflows instead. */

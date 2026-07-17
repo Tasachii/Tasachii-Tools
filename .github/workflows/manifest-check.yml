@@ -33,3 +33,5 @@ jobs:
         run: python3 -m unittest discover -s tests -v
       - name: Exercise craft-slides visual checker fixtures
         run: npm run test:screenshot-check
+      - name: Exercise craft-html visual checker fixtures
+        run: npm run test:page-check

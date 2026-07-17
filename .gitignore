@@ -16,3 +16,5 @@ __pycache__/
 
 # Node (development-only browser checker)
 node_modules/
+.craft-slides-check/
+.craft-html-check/

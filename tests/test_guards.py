@@ -34,6 +34,7 @@ SCHEMA = _load("check-schema.py")
 REFERENCES = _load("check-references.py")
 LINKS = _load("check-links.py")
 TRIGGERS = _load("check-triggers.py")
+CODEX = _load("check-codex-compat.py")
 
 GUARDS = {
     "versions": VERSIONS,
@@ -42,6 +43,7 @@ GUARDS = {
     "references": REFERENCES,
     "links": LINKS,
     "triggers": TRIGGERS,
+    "codex-compat": CODEX,
 }
 
 # ---- small file helpers -------------------------------------------------------------------------
@@ -140,12 +142,12 @@ class TestVersionDiscipline(FaultCase):
 
     def test_changelog_ahead_of_manifest(self):
         self.assertCaught("versions", lambda t: _edit(os.path.join(t, "CHANGELOG.md"),
-                          "## 0.11.1 —", "## 9.9.9 — 2026-07-11\n\n### Changed\n- ghost\n\n## 0.11.1 —"),
+                          "## 0.12.0 —", "## 9.9.9 — 2026-07-13\n\n### Changed\n- ghost\n\n## 0.12.0 —"),
                           contains="CHANGELOG newest entry")
 
     def test_stale_readme_version_mention(self):
         self.assertCaught("versions", lambda t: _edit(os.path.join(t, "README.md"),
-                          "currently `0.11.1`", "currently `0.1.0`"), contains="currently")
+                          "currently `0.12.0`", "currently `0.1.0`"), contains="currently")
 
     def test_plugin_name_set_mismatch(self):
         self.assertCaught("versions", lambda t: _edit(os.path.join(t, "README.md"),
@@ -237,6 +239,25 @@ class TestLinks(FaultCase):
         self.assertCaught("links", lambda t: _write(os.path.join(t, "EXTRA.md"),
                           "# Extra\n\nJump to [nowhere](README.md#no-such-heading).\n"),
                           contains="no-such-heading")
+
+
+class TestCodexCompat(FaultCase):
+    def test_plugin_root_without_fallback(self):
+        # A ${CLAUDE_PLUGIN_ROOT} reference with no "if unset" fallback breaks on Codex.
+        self.assertCaught("codex-compat", lambda t: _write(_skill(t, "craft-qa"),
+                          _read(_skill(t, "craft-qa"))
+                          + "\nRun `${CLAUDE_PLUGIN_ROOT}/skills/craft-qa/scripts/x.mjs`.\n"),
+                          contains="fallback")
+
+    def test_plugin_root_with_fallback_is_allowed(self):
+        # The same reference passes once it spells out the unset-variable fallback.
+        with tempfile.TemporaryDirectory() as tmp:
+            _fixture(tmp)
+            _write(_skill(tmp, "craft-qa"), _read(_skill(tmp, "craft-qa")) + (
+                "\nRun `${CLAUDE_PLUGIN_ROOT}/skills/craft-qa/scripts/x.mjs`. If "
+                "`${CLAUDE_PLUGIN_ROOT}` is unset, resolve it relative to this skill's own "
+                "directory.\n"))
+            self.assertEqual(CODEX.check(tmp), [], "a documented fallback must satisfy the guard")
 
 
 class TestTriggers(FaultCase):
