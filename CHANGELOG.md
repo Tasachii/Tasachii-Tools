@@ -4,6 +4,27 @@ All notable changes to Tasachii-Tools are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Dates are UTC.
 
+## 0.13.0 — 2026-09-12
+
+### Added
+- **New plugin `craft-teach` 0.1.0.** Builds a deep, interactive, single-file HTML course that
+  takes a total beginner from zero to job-ready in any skill — coding, SQL, chess, a craft. A
+  locked contract comes first, then seven phases: skill-tree research ordered by true
+  prerequisite, an offline HTML vessel with runnable sandboxes and a persistent chapter sidebar,
+  chapters authored to a strict component template, count-asserted assembly behind a validation
+  gate that executes every sandbox, an independent four-lens review (learner · teacher ·
+  adversary · hiring lead), gap-closing, and ship-to-disk with the build scripts kept alongside.
+  Fifteen appendices carry the hard-won build notes: the two house templates (Relational and
+  Console-Steel), the escaping and multi-byte size traps, the seam defects that only appear once
+  independent modules are concatenated, renumbering and label-sync, offline sandbox runtimes, and
+  orchestrating a parallel multi-agent build.
+
+### Changed
+- Marketplace `metadata.version` → 0.13.0. New plugin: `craft-teach` 0.1.0. All existing plugin
+  versions are unchanged (`craft-readme` 0.4.0, `craft-caffe` 0.2.0, `craft-qa` 0.1.1,
+  `craft-slides` 0.1.3, `craft-html` 0.1.0, `craft-mind` 0.1.0, `craft-data` 0.1.0,
+  `craft-ml` 0.1.0, `craft-stack` 0.1.0, `craft-uni` 0.1.0).
+
 ## 0.12.1 — 2026-07-18
 
 ### Added

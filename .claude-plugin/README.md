@@ -29,6 +29,7 @@ Locally, before pushing:
 /plugin install craft-ml@tasachii-tools
 /plugin install craft-stack@tasachii-tools
 /plugin install craft-uni@tasachii-tools
+/plugin install craft-teach@tasachii-tools
 ```
 
 Each skill triggers by intent, no flags — `tsc` / `/fix readme` for `craft-readme`, `/caffe` or
@@ -70,6 +71,7 @@ Every skill is portable across both hosts; CI enforces it (`check-codex-compat.p
 | `craft-ml` | ML workflow discipline for baselines, leakage checks, and hypothesis-first experiment logs. |
 | `craft-stack` | Full-stack feature specs, API design, and query-driven database schema planning. |
 | `craft-uni` | Student tools for exam preparation, assignment plans, term maps, and instructor email. |
+| `craft-teach` | Build a zero → job-ready interactive HTML course on any topic — runnable sandboxes, missions, quizzes, and a four-lens review, shipped as one offline file. |
 
 ## License
 

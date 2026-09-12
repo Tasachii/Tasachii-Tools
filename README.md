@@ -11,7 +11,7 @@ no telemetry; everything runs locally inside Claude Code.
 - [Quick start](#quick-start)
 - [Plugins](#plugins)
 - [craft-readme](#craft-readme) · [craft-caffe](#craft-caffe) · [craft-qa](#craft-qa) · [craft-slides](#craft-slides) · [craft-html](#craft-html) · [craft-mind](#craft-mind)
-- [craft-data](#craft-data) · [craft-ml](#craft-ml) · [craft-stack](#craft-stack) · [craft-uni](#craft-uni)
+- [craft-data](#craft-data) · [craft-ml](#craft-ml) · [craft-stack](#craft-stack) · [craft-uni](#craft-uni) · [craft-teach](#craft-teach)
 - [Using with Codex](#using-with-codex)
 - [Repository layout](#repository-layout)
 - [Testing](#testing) · [Versioning](#versioning) · [License](#license)
@@ -56,6 +56,7 @@ Developing the marketplace locally instead of from GitHub:
 | `craft-ml` | 0.1.0 | ML-discipline set: forces baseline-and-eval first (ml-baseline), audits training code for data leakage (leak-check), and keeps a hypothesis-first experiment ledger (experiment-log). |
 | `craft-stack` | 0.1.0 | Full-stack design set: writes a one-page feature spec before code (feature-spec), designs/reviews consistent endpoints (api-design), and plans schemas + safe migrations (db-schema). |
 | `craft-uni` | 0.1.0 | University set: builds exam cheat-sheets + recall banks (cram), plans assignments from the rubric (assignment-plan), maps a whole term's deadlines (term-map), and drafts email to instructors (prof-email). |
+| `craft-teach` | 0.1.0 | Builds a zero → job-ready interactive HTML course on any topic — researched skill tree, runnable in-page sandboxes, missions and quizzes, then an independent four-lens review (learner · teacher · adversary · hiring lead), shipped as one offline file. |
 
 Every plugin is a **skill**, not a flag-driven command: you talk to Claude Code normally and
 the skill activates when it detects what you want. Each one reads the real project before it
@@ -298,6 +299,64 @@ inventing a date or a grade, and never doing the graded work for you.
 > The craft-uni skills coach and check; they don't write the graded work. Artifacts persist
 > under `~/Documents` (`cram/`, `assignments/`, `term-map/`) so the plan outlives the session.
 
+## craft-teach
+
+Turns a topic into one interactive HTML course that carries someone with **zero background** to
+job-ready — coding, SQL, chess, a craft. The deliverable is a single offline `.html` file the
+learner keeps and works through, not a reading list. It is the long-form counterpart to
+`craft-mind`'s `sensei`: sensei tutors inside the chat, `craft-teach` builds the artifact. Seven
+phases run in order, and phases 1–5 spiral until the review honestly passes:
+
+- **A contract before any content** — the learner's start state, the end state as a concrete
+  capability ("can build and deploy a CRUD app and pass a junior interview", not "understands web
+  dev"), and the 3–5 projects that form the spine.
+- **The skill tree of the real job** — chapter order is a topological sort of a written dependency
+  graph, so chapter N never assumes anything chapter N-1 has not taught; version-specific APIs are
+  checked against current docs, not recalled.
+- **Doing over reading** — runnable in-page sandboxes, missions that each end with one task that
+  has no answer key, quizzes, a persistent chapter sidebar, and `localStorage` progress. A course a
+  learner can passively read through has already failed them.
+- **Mechanical assembly** — an abort-safe script asserts an exact count for every replacement, then
+  a validation gate checks contiguous ids, tag balance, escaping inside `<pre><code>`, and that
+  every sandbox actually executes headless.
+- **Four independent lenses** — learner, teacher, adversary (code and fact correctness), and for
+  job-outcome courses a hiring lead who asks whether the graduate is employable. Each is a separate
+  fresh pass, scored on its own, and re-run after every fix batch.
+- **Ships to disk and records itself** — the file is saved locally and opened, the assemble and
+  validate scripts stay beside it, and the chapter map is recorded so the next round injects into
+  the shipped file rather than rebuilding it.
+
+The course is authored in the user's language, with technical terms kept in English (ทับศัพท์) so
+they match the docs, errors, and interviews the learner will actually meet. It runs fully offline
+under a strict CSP — no CDN, no fetch, assets inlined — and follows one of two house templates:
+Relational (warm petrol + honey, system fonts) for backend, full-stack, and general topics, or
+Console-Steel (steel + amber, embedded IBM Plex) for data and infrastructure.
+
+### How to use it
+
+| You type in Claude Code | What happens |
+| --- | --- |
+| `/craft-teach` · `teach me X from zero` · `สอนจาก 0` | Locks the contract, researches the skill tree, then runs the full seven-phase build |
+| `make a course on X` · `สร้างคอร์ส` · `ทำคอร์ส` | The same — one self-contained, offline `.html` course |
+| `high-schooler to junior` · `จนทำงานได้` | For a job-outcome course the review adds the hiring-lead lens, and the build adds a portfolio capstone and interview preparation |
+| `extend the course at <path>` | Injects into the shipped file with count-asserted edits instead of rebuilding it |
+
+> The house-template reference files named in Appendices F and G are the author's own finished
+> courses under `~/Documents/Full Course by Tasachi`; they do not ship with the plugin. When a path
+> is absent the skill builds the template from the tokens and component spec written in the
+> appendix itself.
+
+### Design decisions
+
+| Topic | Decision |
+| --- | --- |
+| Deliverable | One self-contained offline `.html` file saved to the user's machine — a strict CSP blocks CDNs, and hosted artifact links can 404 for the author. |
+| Practice | Roughly 70% doing to 30% theory; every mission closes with one hard task that has no answer key, because the struggle is where the skill forms. |
+| Review | Author and reviewer are never the same pass — each lens is a fresh subagent, scored separately, and re-run after fixes, since fixes introduce their own regressions. |
+| Large files | Never hand-edited: count-asserted, abort-safe scripts with a backup first, then the full validation gate again. |
+| Language | The user's language for prose, technical terms left in English (ทับศัพท์); a Thai calque teaches a word the learner will never see again. |
+| Sandboxes | Chosen to survive offline — a hand-written SQL engine, Skulpt rather than Pyodide for Python, an interactive board for a non-code craft — and each one is executed headless before it ships. |
+
 ## Using with Codex
 
 Every plugin here runs unchanged in [Codex](https://github.com/openai/codex) as well as Claude
@@ -384,9 +443,12 @@ Tasachii-Tools/
 │   ├── craft-stack/
 │   │   ├── .claude-plugin/plugin.json
 │   │   └── skills/                            # feature-spec · api-design · db-schema
-│   └── craft-uni/
+│   ├── craft-uni/
+│   │   ├── .claude-plugin/plugin.json
+│   │   └── skills/                            # cram · assignment-plan · term-map · prof-email
+│   └── craft-teach/
 │       ├── .claude-plugin/plugin.json
-│       └── skills/                            # cram · assignment-plan · term-map · prof-email
+│       └── skills/craft-teach/SKILL.md        # the zero → job-ready course builder (7 phases)
 ├── CHANGELOG.md
 └── README.md
 ```
@@ -417,7 +479,7 @@ copy of the repo and asserts the guard fails — a guard that can't fail is deco
 ## Versioning
 
 Each plugin is versioned independently in its own `plugin.json` — the number shown in the
-Plugins table above. The marketplace's `metadata.version` (currently `0.12.1`) is the **repo
+Plugins table above. The marketplace's `metadata.version` (currently `0.13.0`) is the **repo
 release** version: it bumps on each published release (a new plugin, or a notable change),
 while plugin versions move on their own — the two are not kept in lockstep.
 

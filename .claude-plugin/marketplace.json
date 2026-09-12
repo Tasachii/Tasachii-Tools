@@ -5,7 +5,7 @@
   },
   "metadata": {
     "description": "Phasathat's personal Claude Code skills — calm, precise tools for everyday development work.",
-    "version": "0.12.1"
+    "version": "0.13.0"
   },
   "plugins": [
     {
@@ -57,6 +57,11 @@
       "name": "craft-uni",
       "source": "./plugins/craft-uni",
       "description": "University-student toolkit — cram turns slides and past exams into a cheat-sheet plus an active-recall question bank and a backward-planned schedule; assignment-plan breaks a brief into deadline-anchored tasks and flags what to ask the instructor first; term-map merges every course's deadlines into one collision-aware timeline; prof-email drafts register-correct Thai or English email to instructors. Thai-first skill bodies."
+    },
+    {
+      "name": "craft-teach",
+      "source": "./plugins/craft-teach",
+      "description": "Turn a topic into one self-contained, interactive HTML course that takes a total beginner from zero to job-ready — the real skill tree researched first, runnable in-page sandboxes, missions with no answer key, quizzes and saved progress, then an independent four-lens review (learner · teacher · adversary · hiring lead) before it ships as a single offline file. Authors in the user's language, keeping technical terms in English (ทับศัพท์)."
     }
   ]
 }
