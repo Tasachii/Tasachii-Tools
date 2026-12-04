@@ -330,7 +330,7 @@ class TestHosts(FaultCase):
         def inject(t):
             p = _skill(t, "craft-caffe")
             _write(p, _read(p).replace(HOSTS.HOST_BLOCK, "", 1) + "\n" + HOSTS.HOST_BLOCK)
-        self.assertCaught("hosts", inject, contains="not directly under the title")
+        self.assertCaught("hosts", inject, contains="misplaced or mis-spaced")
 
     def test_body_limit_counts_bytes_not_characters(self):
         # 6,000 Thai characters are 18,000 bytes: over the limit in bytes, far under in characters.
@@ -450,11 +450,14 @@ class TestHostsWrite(unittest.TestCase):
             "\n```md\n# only heading is fenced\n```\n",
             "\n# Title\n\n" + HOSTS.HOST_BLOCK.rstrip("\n"),  # block ends the file, no newline
             "\n# Title\nText straight under the title.\n",
+            "Plain intro with no title.\n",                   # no title, no leading blank line
+            "```bash\n# install\n```\n",                     # body opens with a fence
+            "Setext title\n============\n\nText.\n",
         )
         for body in bodies:
             with self.subTest(body=body[:30]):
                 once = HOSTS._with_block(body)
-                self.assertEqual(HOSTS._with_block(once), once)
+                self.assertEqual(HOSTS._with_block(once), once)   # which is also what check() requires
                 self.assertEqual(once.count(HOSTS.HOST_HEADING), 1)
                 self.assertEqual(once.count("- Do not claim independent"), 1)
 

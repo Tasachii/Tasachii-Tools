@@ -234,6 +234,35 @@ class BundleTests(unittest.TestCase):
             shutil.copytree(tmp / 'plugins/craft-qa/skills/craft-qa', tmp / 'plugins/craft-caffe/skills/craft-qa')
             self.assertTrue(any('same name' in e for e in MANIFESTS.check(tmp)))
 
+    def _edit_catalog(self, root, mutate):
+        path = root / '.claude-plugin/marketplace.json'
+        catalog = json.loads(path.read_text())
+        mutate(catalog)
+        path.write_text(json.dumps(catalog))
+
+    def test_root_manifests_without_a_bundle_entry_are_flagged(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = self._copy(tmp)
+            self._edit_catalog(tmp, lambda c: c['plugins'].pop(0))
+            errors = MANIFESTS.check(tmp)
+            for name in ('plugin.json', '.codex-plugin/plugin.json'):
+                self.assertTrue(any(e.startswith(f'{name}:') and 'not in the catalog' in e for e in errors), errors)
+
+    def test_duplicate_names_and_second_bundles_are_rejected_and_never_overwritten(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = self._copy(tmp)
+            second = {'name': 'tasachii-all', 'source': './', 'description': 'Another bundle.', 'category': 'x'}
+            self._edit_catalog(tmp, lambda c: c['plugins'].insert(1, second))
+            self.assertTrue(any('only one bundle' in e for e in MANIFESTS.check(tmp)))
+            with self.assertRaises(ValueError):
+                MANIFESTS.refresh_bundle(tmp)
+            self.assertEqual(self._catalog(tmp)['plugins'][1], second)  # left exactly as written
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = self._copy(tmp)
+            self._edit_catalog(tmp, lambda c: c['plugins'][0].__setitem__('name', 'craft-qa'))
+            self.assertTrue(any('must be unique' in e and 'craft-qa' in e for e in MANIFESTS.check(tmp)))
+
     def test_chatgpt_export_does_not_repeat_bundle_skills(self):
         self.assertEqual(len(EXPORT.catalog()), len(list(ROOT.glob('plugins/*/skills/*/SKILL.md'))))
 

@@ -98,12 +98,13 @@ error.
 | `--tool auto` | Default. Every CLI found on `PATH`: `claude`, `codex`, `agy`. |
 | `--tool claude` · `codex` · `antigravity` | One host. The CLI must be installed. |
 | `--tool both` · `all` | Claude Code and Codex; `all` adds Antigravity. Every CLI is checked before any host changes. |
-| `--local` | Install from this checkout — use it for unpublished changes. |
+| `--local` | Install from this checkout — tracked and untracked files, nothing Git ignores. Use it for unpublished changes. |
 | `--source owner/repo` | Install from another GitHub repository. |
 
 Antigravity has no command for adding a third-party marketplace, so the installer passes it the
 repository itself. From a checkout it always reinstalls; from GitHub it skips a copy already
-installed at the checkout's version.
+installed at the checkout's version. A host that already has any of the nine single plugins is
+left as it is and reported: uninstall those first to switch to `tasachii-tools`.
 
 Checked on 2026-12-04: Claude Code 2.1.336, Antigravity (`agy` 1.5.24), and Codex CLI 0.172.0 each
 installed `tasachii-tools` and listed its 17 skills. Grok was not run.
@@ -231,7 +232,7 @@ npm run test:page-check
 ## Versioning
 
 Each plugin is versioned independently in its own `plugin.json` — the number in the Plugins table.
-The marketplace's `metadata.version` (currently `0.15.0`) is the **repo release** version: it
+The marketplace's `metadata.version` (currently `0.15.1`) is the **repo release** version: it
 bumps on each published release, while plugin versions move on their own.
 
 CI enforces this. `manifest-check` lints the scripts, runs `check-all.py`, and runs the `tests/`

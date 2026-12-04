@@ -107,7 +107,11 @@ def check(root="."):
     single = [p for p in mkt["plugins"] if p["source"] != "./"]
     for p in single:
         name, src = p["name"], p["source"]
-        pv = _load_json(os.path.join(root, src, ".claude-plugin/plugin.json"))["version"]
+        try:
+            pv = _load_json(os.path.join(root, src, ".claude-plugin/plugin.json"))["version"]
+        except (OSError, ValueError, KeyError):
+            errors.append(f"{name}: no readable .claude-plugin/plugin.json under source {src!r}")
+            continue
         if table.get(name) != pv:
             errors.append(
                 f"README Plugins table lists {name}={table.get(name)} but plugin.json says {pv}"

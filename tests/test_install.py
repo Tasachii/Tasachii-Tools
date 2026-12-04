@@ -342,12 +342,30 @@ class InstallerCase(unittest.TestCase):
         installs = [call for call in self.calls() if call[1:3] == ["plugin", "install"]]
         self.assertEqual(installs, [["claude", "plugin", "install", "everything@tasachii-tools"]])
 
+    def test_a_host_that_has_single_plugins_keeps_them_and_skips_the_bundle(self):
+        self.add_bundle()
+        for host, installed in (("claude", "alpha@tasachii-tools"), ("codex", "beta@tasachii-tools"), ("agy", "alpha@1.0.0")):
+            with self.subTest(host=host):
+                if self.log.exists():
+                    self.log.unlink()
+                self.add_host(host)
+                tool = "antigravity" if host == "agy" else host
+                result = self.run_installer(
+                    "--tool", tool, "--local", STUB_MARKETPLACES="tasachii-tools", STUB_INSTALLED=installed
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("single plugins are already installed", result.stdout)
+                self.assertFalse(
+                    [call for call in self.calls() if call[1:3] in (["plugin", "install"], ["plugin", "add"])]
+                )
+
     def test_antigravity_installs_the_bundle_from_the_repository_root(self):
         self.add_bundle()
         self.add_host("agy")
         result = self.run_installer("--tool", "antigravity", "--local")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.calls()[-1], ["agy", "plugin", "install", str(self.repo)])
+        self.assertIn("is not a Git checkout", result.stdout)
 
         self.log.unlink()
         result = self.run_installer("--tool", "antigravity", "--source", "owner/repo")

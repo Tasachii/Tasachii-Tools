@@ -4,6 +4,26 @@ All notable changes to Tasachii-Tools are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Dates are UTC.
 
+## 0.15.1 — 2026-12-04
+
+### Fixed
+- `scripts/install.sh` installed the `tasachii-tools` bundle beside single plugins that were
+  already there, loading every skill twice. A host that has any single plugin is now left as it
+  is and told to uninstall them first. **Upgrading from 0.14:** uninstall the `craft-*` plugins,
+  then install `tasachii-tools`.
+- `sync-manifests.py --check` missed two states: root bundle manifests left behind after the
+  bundle entry was removed, and a catalog with repeated plugin names or a second bundle. Both
+  fail now, and a sync no longer overwrites a second bundle entry.
+- `check-hosts.py --write` was not stable on a body with no title that starts with text or a code
+  fence: the check failed straight after a write. The 0.15.0 note claimed that case was covered.
+- A local Antigravity install removes its staged copy when copying fails, and says so when the
+  source is not a Git checkout.
+- A catalog entry with an unreadable source is reported as a guard failure, not a traceback.
+
+### Changed
+- `docs/compatibility.md` no longer suggests installing a checkout into Antigravity by path.
+- Marketplace `metadata.version` → 0.15.1 (the bundle follows it). No single plugin changed.
+
 ## 0.15.0 — 2026-12-04
 
 ### Added

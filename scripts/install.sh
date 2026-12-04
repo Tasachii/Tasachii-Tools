@@ -109,6 +109,35 @@ names = [p.get("name") for p in plugins if isinstance(p, dict) and p.get("source
 print(names[0] if names and isinstance(names[0], str) else "")
 ' "$MANIFEST")"
 
+# The single plugins the bundle already contains. Installing the bundle beside any of them would
+# load the same skill twice, so a host that has one keeps what it has and is told why.
+single_names="$(python3 -c '
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as stream:
+    plugins = json.load(stream).get("plugins") or []
+if any(isinstance(p, dict) and p.get("source") == "./" for p in plugins):
+    for plugin in plugins:
+        if isinstance(plugin, dict) and plugin.get("source") != "./" and isinstance(plugin.get("name"), str):
+            print(plugin["name"])
+' "$MANIFEST")"
+
+# Print the single plugins found in a newline list of installed names; succeed when there are any.
+installed_singles() {
+  local installed="$1" suffix="$2" name found=""
+  while IFS= read -r name; do
+    [ -n "$name" ] || continue
+    if contains_line "$name$suffix" "$installed"; then
+      found="$found $name"
+    fi
+  done <<EOF
+$single_names
+EOF
+  [ -n "$found" ] || return 1
+  echo "${found# }"
+}
+
 require_binary() {
   local bin="$1"
   if ! command -v "$bin" >/dev/null 2>&1; then
@@ -170,7 +199,7 @@ EOF
 }
 
 install_into() {
-  local bin="$1" verb="$2" marketplace_names installed_ids name plugin_id
+  local bin="$1" verb="$2" marketplace_names installed_ids name plugin_id singles
 
   marketplace_names="$(list_values "$bin" "$bin" marketplaces)"
   if contains_line "$MARKETPLACE" "$marketplace_names"; then
@@ -181,6 +210,11 @@ install_into() {
   fi
 
   installed_ids="$(list_values "$bin" "$bin" plugins)"
+  if singles="$(installed_singles "$installed_ids" "@$MARKETPLACE")"; then
+    echo "· $bin: skipped — single plugins are already installed ($singles)."
+    echo "  Uninstall them and run this again to switch to $bundle_name; both together load each skill twice."
+    return 0
+  fi
   while IFS= read -r name; do
     [ -n "$name" ] || continue
     plugin_id="$name@$MARKETPLACE"
@@ -265,15 +299,20 @@ try:
     ).stdout
 except (OSError, subprocess.CalledProcessError):
     raise SystemExit(0)
-dest = os.path.join(tempfile.mkdtemp(prefix="tasachii-tools-"), "plugin")
-for raw in listed.split(b"\0"):
-    rel = raw.decode("utf-8", "surrogateescape")
-    src = os.path.join(source, rel)
-    if not rel or os.path.islink(src) or not os.path.isfile(src):
-        continue
-    out = os.path.join(dest, rel)
-    os.makedirs(os.path.dirname(out), exist_ok=True)
-    shutil.copy2(src, out)
+holder = tempfile.mkdtemp(prefix="tasachii-tools-")
+dest = os.path.join(holder, "plugin")
+try:
+    for raw in listed.split(b"\0"):
+        rel = raw.decode("utf-8", "surrogateescape")
+        src = os.path.join(source, rel)
+        if not rel or os.path.islink(src) or not os.path.isfile(src):
+            continue
+        out = os.path.join(dest, rel)
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        shutil.copy2(src, out)
+except BaseException:
+    shutil.rmtree(holder, ignore_errors=True)
+    raise
 print(dest)
 ' "$SOURCE"
 }
@@ -294,7 +333,7 @@ print(version if isinstance(version, str) else "")
 }
 
 install_into_antigravity() {
-  local raw status installed name version target subpath manifest url staged
+  local raw status installed installed_names singles name version target subpath manifest url staged
 
   if raw="$(agy plugin list --json)"; then
     :
@@ -315,6 +354,12 @@ for row in rows:
     if isinstance(name, str):
         print(name, row.get("version") or "")
 ')"
+  installed_names="$(printf '%s\n' "$installed" | sed 's/ .*//')"
+  if singles="$(installed_singles "$installed_names" "")"; then
+    echo "· agy: skipped — single plugins are already installed ($singles)."
+    echo "  Uninstall them and run this again to switch to $bundle_name; both together load each skill twice."
+    return 0
+  fi
 
   while IFS= read -r name; do
     [ -n "$name" ] || continue
@@ -333,6 +378,8 @@ for row in rows:
         if [ -n "$staged" ]; then
           STAGED="$(dirname "$staged")"
           target="$staged"
+        else
+          echo "· agy: $SOURCE is not a Git checkout — installing the folder as it is"
         fi
       fi
     else

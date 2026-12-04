@@ -50,9 +50,8 @@ forbids unknown top-level fields. Antigravity loads it as a native plugin and di
 `skills/` folder beside it.
 
 ```bash
-# everything, from GitHub or from a checkout
+# everything
 agy plugin install https://github.com/Tasachii/Tasachii-Tools
-agy plugin install /path/to/Tasachii-Tools
 
 # one plugin
 agy plugin install https://github.com/Tasachii/Tasachii-Tools/tree/main/plugins/craft-html
@@ -61,6 +60,10 @@ agy plugin install https://github.com/Tasachii/Tasachii-Tools/tree/main/plugins/
 bash scripts/install.sh --tool antigravity          # GitHub
 bash scripts/install.sh --tool antigravity --local  # this checkout
 ```
+
+Antigravity copies the folder it is given, so install a checkout through the installer rather
+than by path: it passes a clean copy — tracked and untracked files, nothing Git ignores — where a
+plain path would also carry `.git` and `node_modules`.
 
 | Topic | Behaviour |
 | --- | --- |

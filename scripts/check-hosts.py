@@ -79,8 +79,10 @@ def _outline(body):
     """(offset just past the first H1, [(start, end) of each host block]) outside code fences.
 
     A block is the heading plus at most BULLETS bullets, each with its wrapped continuation lines.
-    Stopping at that count means a list the author wrote right under the block is never taken for
-    part of it, and text inside a fenced example is never touched.
+    Stopping at that count means a list the author wrote right under a complete block is never
+    taken for part of it, and text inside a fenced example is never touched. One limit remains: a
+    block cut short by hand and followed, with no blank line, by the author's own list cannot be
+    told apart from a full block — keep a blank line after the block.
     """
     lines = body.splitlines(keepends=True)
     title_end, blocks, offset, fence, i = None, [], 0, None, 0
@@ -185,7 +187,7 @@ def check(root="."):
         elif blocks[0] != HOST_BLOCK:
             errors.append(f"{rel}: host block differs from the shared text — {fix}")
         elif _with_block(body) != body:
-            errors.append(f"{rel}: host block is not directly under the title — {fix}")
+            errors.append(f"{rel}: host block is misplaced or mis-spaced (it belongs directly under the title) — {fix}")
 
         size = len(body.encode("utf-8"))
         if size > BODY_MAX_BYTES:
@@ -209,6 +211,9 @@ def _with_block(body):
     """The body with exactly one host block, directly under the title; nothing else changes."""
     stripped = body
     for start, end in reversed(_outline(body)[1]):
+        # Take the one blank line a rebuilt block is followed by, so a second run changes nothing.
+        if stripped[end:end + 1] == "\n":
+            end += 1
         stripped = stripped[:start] + stripped[end:]
     at = _outline(stripped)[0]
     if at is None:

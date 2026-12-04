@@ -67,8 +67,19 @@ def _short(description, limit=100):
     return head[:limit].rsplit(' ', 1)[0].rstrip(' ,;:(—-')
 
 
+BUNDLE_MANIFESTS = (Path('plugin.json'), Path('.codex-plugin/plugin.json'))
+
+
 def _load_catalog(root):
-    return json.loads((root / '.claude-plugin/marketplace.json').read_text(encoding='utf-8'))
+    """The source catalog, rejected when two entries share a name or more than one is a bundle."""
+    source = json.loads((root / '.claude-plugin/marketplace.json').read_text(encoding='utf-8'))
+    names = [plugin.get('name') for plugin in source['plugins']]
+    repeated = sorted({name for name in names if names.count(name) > 1})
+    if repeated:
+        raise ValueError(f'plugin names must be unique in the catalog; repeated: {repeated}')
+    if sum(plugin.get('source') == BUNDLE_SOURCE for plugin in source['plugins']) > 1:
+        raise ValueError(f'the catalog may hold only one bundle entry (source "{BUNDLE_SOURCE}")')
+    return source
 
 
 def bundle_entry(root, source):
@@ -185,6 +196,10 @@ def _orphans(root, expected):
             relative = path.relative_to(root)
             if relative not in expected:
                 found.append(relative)
+    # The bundle's manifests sit at the root; without a bundle entry they would still install.
+    for relative in BUNDLE_MANIFESTS:
+        if relative not in expected and (root / relative).exists():
+            found.append(relative)
     return found
 
 
@@ -206,7 +221,7 @@ def check(root=ROOT):
     for path in _orphans(root, expected):
         errors.append(f'{path}: generated manifest for a plugin that is not in the catalog; delete it')
     source = _load_catalog(root)
-    for index, plugin in enumerate(source['plugins']):
+    for plugin in source['plugins']:
         if plugin.get('source') == BUNDLE_SOURCE and plugin != bundle_entry(root, source):
             errors.append(
                 f'.claude-plugin/marketplace.json: bundle entry {plugin.get("name")!r} is out of sync '
