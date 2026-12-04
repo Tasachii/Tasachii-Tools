@@ -4,6 +4,42 @@ All notable changes to Tasachii-Tools are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Dates are UTC.
 
+## 0.15.0 — 2026-12-04
+
+### Added
+- **`tasachii-tools`, one plugin for everything.** A bundle entry in the catalog lists all 17
+  skill folders, so each host installs the whole collection in one step:
+  `/plugin install tasachii-tools@tasachii-tools` on Claude Code,
+  `agy plugin install https://github.com/Tasachii/Tasachii-Tools` on Antigravity,
+  `codex plugin add tasachii-tools@tasachii-tools` on Codex. No skill is copied; the nine single
+  plugins still install on their own. Version 0.15.0, carried with the marketplace.
+- `sync-manifests.py` writes the bundle's root `plugin.json` and `.codex-plugin/plugin.json` and
+  keeps its skill list and version in the catalog; `--check` fails when a skill is missing from
+  the bundle, when the bundle lags the marketplace version, or when two plugins ship a skill of
+  the same name.
+- `scripts/install.sh` installs the bundle alone when the catalog has one, instead of nine
+  plugins. Antigravity gets the repository root; from a checkout that is a clean copy without
+  `.git` or anything Git ignores.
+
+### Fixed
+- `check-hosts.py --write` could delete a list or indented code the author wrote directly under
+  the host block, and could empty a fenced example that quoted the block. The block is now found
+  by a scanner that ignores code fences (including nested and indented ones) and stops after the
+  block's own bullets. `--write` is idempotent on a title with no newline, a fenced-only heading,
+  and a block that ends the file.
+- `check-codex-compat` rejected ordinary fallback wording ("is not defined", "is undefined",
+  "hosts that do not export `CLAUDE_PLUGIN_ROOT`"). These are accepted, and the error message
+  shows a sentence that passes.
+- `scripts/install.sh`: a listing row without the expected key is now an error instead of being
+  skipped; `owner/.`, `owner/..` and an owner ending in a hyphen are rejected as sources.
+- README: "among the longest descriptions" matches the measurement; the `--source` flag no longer
+  claims a branch for hosts where the CLI chooses it.
+
+### Changed
+- README install section is built around the bundle: one or two commands per host, with the
+  single plugins and the checkout installer after it.
+- Marketplace `metadata.version` → 0.15.0. No single plugin's version changed.
+
 ## 0.14.1 — 2026-12-04
 
 ### Fixed

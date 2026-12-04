@@ -86,6 +86,8 @@ class ManifestTests(unittest.TestCase):
     def test_current_catalog_passes_and_shares_skill_trees(self):
         self.assertEqual(MANIFESTS.check(), [])
         for path, value in MANIFESTS.documents().items():
+            if path == Path('.codex-plugin/plugin.json'):
+                continue  # the bundle lists skill folders; see BundleTests
             if path.parent.name == '.codex-plugin':
                 self.assertEqual(value['skills'], './skills/')
                 self.assertTrue((ROOT / path.parent.parent / 'skills').is_dir())
@@ -111,7 +113,7 @@ class ManifestTests(unittest.TestCase):
         allowed = {'$schema', *MANIFESTS.PORTABLE_FIELDS}
         seen = 0
         for path, value in MANIFESTS.documents().items():
-            if path.name == 'plugin.json' and path.parent.name != '.codex-plugin':
+            if path.name == 'plugin.json' and path.parent.name not in ('.codex-plugin', ''):
                 seen += 1
                 self.assertEqual(set(value), allowed, path)
                 self.assertEqual(value['$schema'], MANIFESTS.SCHEMA)
@@ -179,9 +181,61 @@ class ManifestTests(unittest.TestCase):
     @staticmethod
     def _copy(tmp):
         tmp = Path(tmp)
-        for directory in ('.claude-plugin', 'plugins', '.agents'):
+        for directory in ('.claude-plugin', 'plugins', '.agents', '.codex-plugin'):
             shutil.copytree(ROOT / directory, tmp / directory)
+        shutil.copy(ROOT / 'plugin.json', tmp / 'plugin.json')
         return tmp
+
+
+class BundleTests(unittest.TestCase):
+    """The bundle entry (source "./") must always hold every skill of every other plugin."""
+
+    _copy = staticmethod(ManifestTests._copy)
+
+    def _catalog(self, root):
+        return json.loads((root / '.claude-plugin/marketplace.json').read_text())
+
+    def test_bundle_lists_every_shipped_skill_exactly_once(self):
+        catalog = self._catalog(ROOT)
+        bundle = [p for p in catalog['plugins'] if p['source'] == './']
+        self.assertEqual(len(bundle), 1)
+        shipped = sorted(p.parent.relative_to(ROOT).as_posix() for p in ROOT.glob('plugins/*/skills/*/SKILL.md'))
+        self.assertEqual(sorted(s[2:] for s in bundle[0]['skills']), shipped)
+        self.assertEqual(bundle[0]['version'], catalog['metadata']['version'])
+        for path in (Path('plugin.json'), Path('.codex-plugin/plugin.json')):
+            manifest = json.loads((ROOT / path).read_text())
+            self.assertEqual(manifest['skills'], bundle[0]['skills'])
+            self.assertEqual(manifest['name'], bundle[0]['name'])
+            self.assertNotIn('$schema', manifest)  # Antigravity ignores `skills` in schema mode
+
+    def test_a_new_skill_makes_the_bundle_stale_and_a_sync_repairs_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = self._copy(tmp)
+            skill = tmp / 'plugins/craft-qa/skills/extra-skill'
+            skill.mkdir()
+            (skill / 'SKILL.md').write_text('---\nname: extra-skill\ndescription: Use when testing.\n---\n# Extra\n')
+            self.assertTrue(any('bundle entry' in e and 'out of sync' in e for e in MANIFESTS.check(tmp)))
+            self.assertTrue(MANIFESTS.refresh_bundle(tmp))
+            self.assertIn('./plugins/craft-qa/skills/extra-skill', self._catalog(tmp)['plugins'][0]['skills'])
+            self.assertFalse(any('bundle entry' in e for e in MANIFESTS.check(tmp)))
+
+    def test_a_bundle_left_at_an_old_version_is_flagged(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = self._copy(tmp)
+            path = tmp / '.claude-plugin/marketplace.json'
+            catalog = json.loads(path.read_text())
+            catalog['metadata']['version'] = '9.9.9'
+            path.write_text(json.dumps(catalog))
+            self.assertTrue(any('bundle entry' in e for e in MANIFESTS.check(tmp)))
+
+    def test_two_plugins_cannot_ship_the_same_skill_name(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = self._copy(tmp)
+            shutil.copytree(tmp / 'plugins/craft-qa/skills/craft-qa', tmp / 'plugins/craft-caffe/skills/craft-qa')
+            self.assertTrue(any('same name' in e for e in MANIFESTS.check(tmp)))
+
+    def test_chatgpt_export_does_not_repeat_bundle_skills(self):
+        self.assertEqual(len(EXPORT.catalog()), len(list(ROOT.glob('plugins/*/skills/*/SKILL.md'))))
 
 
 if __name__ == '__main__':

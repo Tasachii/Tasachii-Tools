@@ -23,12 +23,16 @@ import sys
 
 ROOT_TOKEN = re.compile(r"\$\{CLAUDE_PLUGIN_ROOT\}")
 # A fallback counts only when it says the variable itself is unset — "`${CLAUDE_PLUGIN_ROOT}` is
-# unset", "`CLAUDE_PLUGIN_ROOT` is unavailable". Generic "resolve files relative to this skill"
-# guidance is not enough (every skill carries that sentence in its host block), and neither is an
-# unrelated "missing" or "unavailable" that merely sits near the variable. The check is per file:
-# one such sentence covers every use in that file, so keep it beside the command.
+# unset", "`CLAUDE_PLUGIN_ROOT` is not defined", "hosts that do not export `CLAUDE_PLUGIN_ROOT`".
+# Generic "resolve files relative to this skill" guidance is not enough (every skill carries that
+# sentence in its host block), and neither is an unrelated "missing" or "unavailable" that merely
+# sits near the variable. The check is per file: one such sentence covers every use in that file,
+# so keep it beside the command.
+_UNSET = r"(?:unset|unavailable|undefined|empty|missing|not\s+(?:set|defined|available|exported))"
 FALLBACK = re.compile(
-    r"CLAUDE_PLUGIN_ROOT\W{0,4}\s+(?:is\s+(?:unset|unavailable|not\s+set)|isn't\s+set)",
+    r"CLAUDE_PLUGIN_ROOT\W{0,4}\s+(?:variable\s+)?"
+    r"(?:is\s+" + _UNSET + r"|isn['’]t\s+(?:set|defined|available|exported))"
+    r"|(?:does\s+not|doesn['’]t|do\s+not|don['’]t)\s+(?:set|export|define|provide)\s+\W{0,4}CLAUDE_PLUGIN_ROOT",
     re.IGNORECASE,
 )
 # Tools that exist only inside the Claude Code host. `chrome-devtools` is deliberately absent — it
@@ -69,7 +73,8 @@ def check(root="."):
         if ROOT_TOKEN.search(text) and not FALLBACK.search(text):
             errors.append(
                 f"{rel}: uses ${{CLAUDE_PLUGIN_ROOT}} without a fallback for when it is unset — "
-                "Codex does not export it; resolve the script relative to the skill's own directory"
+                "only Claude Code exports it. Add a sentence such as 'If `${CLAUDE_PLUGIN_ROOT}` is unset, "
+                "resolve the script relative to this skill's own directory'"
             )
     return errors
 

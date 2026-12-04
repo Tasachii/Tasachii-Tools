@@ -1,13 +1,14 @@
 # Platform compatibility
 
 Tasachii-Tools ships one `skills/` tree per plugin. Each host reads that tree through its own
-manifest; no skill is duplicated or rewritten per host.
+manifest; no skill is duplicated or rewritten per host. The `tasachii-tools` bundle is a tenth
+plugin whose manifests list every skill folder, so one install brings all 17 skills.
 
 | Host | What it reads | Install | Explicit use | Checked here |
 | --- | --- | --- | --- | --- |
 | Claude Code | `.claude-plugin/marketplace.json` and `plugins/<plugin>/.claude-plugin/plugin.json` | `/plugin marketplace add Tasachii/Tasachii-Tools`, then `/plugin install <plugin>@tasachii-tools` | `/craft-readme:craft-readme`, `/craft-mind:decide` | `claude plugin validate` and a real install, Claude Code 2.1.336, 2026-12-04 |
-| Antigravity | `plugins/<plugin>/plugin.json` | `agy plugin install <plugin folder or GitHub folder URL>` | Ask for the skill by name, or let its description match | `agy plugin validate --strict` and a real install, `agy` 1.5.24, 2026-12-04 |
-| Codex | `.agents/plugins/marketplace.json` and `plugins/<plugin>/.codex-plugin/plugin.json` | `codex plugin marketplace add Tasachii/Tasachii-Tools`, then `codex plugin add <plugin>@tasachii-tools` | Select the skill from `$` / the skill picker | A real install, Codex CLI 0.172.0, 2026-12-04 |
+| Antigravity | `plugin.json` (bundle) or `plugins/<plugin>/plugin.json` | `agy plugin install https://github.com/Tasachii/Tasachii-Tools`, or a plugin folder | Ask for the skill by name, or let its description match | `agy plugin validate --strict`, a real install, and a session that used the skills, `agy` 1.5.24, 2026-12-04 |
+| Codex | `.agents/plugins/marketplace.json` and `plugins/<plugin>/.codex-plugin/plugin.json` | `codex plugin marketplace add Tasachii/Tasachii-Tools`, then `codex plugin add <plugin>@tasachii-tools` | Select the skill from `$` / the skill picker | A real install and a session that listed the 17 skills, Codex CLI 0.172.0, 2026-12-04 |
 | Grok | The Claude Code catalog and manifests | `grok plugin marketplace add`, then `grok plugin install` | `/<skill-name>` | Not run — taken from xAI's documentation |
 | ChatGPT | Generated `dist/chatgpt/<skill>.md` | Attach the file | "Use the attached `<skill>` guide for…" | Exporter tests only |
 
@@ -19,6 +20,8 @@ additional registered slash commands. Use the host's explicit skill selector for
 ```text
 .claude-plugin/marketplace.json          # source catalog for the repository
 .agents/plugins/marketplace.json        # generated Codex catalog
+plugin.json                             # generated bundle manifest (Antigravity)
+.codex-plugin/plugin.json               # generated bundle manifest (Codex)
 plugins/<plugin>/
   .claude-plugin/plugin.json            # source: identity, version, links, keywords
   .codex-plugin/plugin.json             # generated Codex manifest
@@ -30,8 +33,14 @@ plugins/<plugin>/
 ```
 
 Run `python3 scripts/sync-manifests.py` after changing a source manifest. `--check` and the main
-guard runner reject stale generated metadata, a source manifest with a missing field, and a
-generated manifest left behind by a removed plugin.
+guard runner reject stale generated metadata, a source manifest with a missing field, a
+generated manifest left behind by a removed plugin, and a bundle whose skill list or version has
+fallen behind.
+
+The bundle is the catalog entry whose `source` is `./`. Claude Code reads its `skills` list from
+the catalog (`strict: false`); Antigravity and Codex read the same list from the two root
+manifests. The root `plugin.json` carries no Agent Plugins `$schema`, because in that mode
+Antigravity ignores a `skills` list.
 
 ## Antigravity
 
@@ -41,13 +50,14 @@ forbids unknown top-level fields. Antigravity loads it as a native plugin and di
 `skills/` folder beside it.
 
 ```bash
-# from a checkout
-agy plugin install /path/to/Tasachii-Tools/plugins/craft-html
+# everything, from GitHub or from a checkout
+agy plugin install https://github.com/Tasachii/Tasachii-Tools
+agy plugin install /path/to/Tasachii-Tools
 
-# from GitHub
+# one plugin
 agy plugin install https://github.com/Tasachii/Tasachii-Tools/tree/main/plugins/craft-html
 
-# every plugin in the catalog
+# through the installer
 bash scripts/install.sh --tool antigravity          # GitHub
 bash scripts/install.sh --tool antigravity --local  # this checkout
 ```
@@ -75,7 +85,7 @@ The statements come from xAI's documentation.
 
 ```bash
 grok plugin marketplace add Tasachii/Tasachii-Tools
-grok plugin install craft-readme
+grok plugin install tasachii-tools
 grok inspect
 ```
 

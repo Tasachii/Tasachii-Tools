@@ -38,10 +38,11 @@ HOST_BLOCK = """## Host compatibility
 - If a required capability is unavailable, adapt or skip it and state the limitation; mark checks not actually run as unexecuted.
 - Do not claim independent or subagent review unless the host actually ran it.
 """
-# The heading (trailing spaces tolerated), then its bullets, each with any indented continuation
-# lines — so a hand-wrapped bullet is replaced whole instead of leaving its second line behind.
-BLOCK = re.compile(r"^## Host compatibility[ \t]*\n(?:- .*\n(?:[ \t]+\S.*\n)*)*", re.MULTILINE)
-FENCE = re.compile(r"^(```|~~~)")
+BULLETS = HOST_BLOCK.count("\n- ")
+# A fence opener or closer: up to three spaces, then at least three backticks or tildes.
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+# A hand-wrapped bullet continues on a line indented by one to three spaces.
+CONTINUATION = re.compile(r"^ {1,3}\S")
 
 
 def _read(path):
@@ -74,16 +75,42 @@ def _split(text):
     return text[4:end + 1], text[end + 5:]
 
 
-def _title_end(body):
-    """Offset just past the first H1 line that is not inside a code fence, or None."""
-    offset, fenced = 0, False
-    for line in body.splitlines(keepends=True):
-        if FENCE.match(line):
-            fenced = not fenced
-        elif not fenced and line.startswith("# "):
-            return offset + len(line)
+def _outline(body):
+    """(offset just past the first H1, [(start, end) of each host block]) outside code fences.
+
+    A block is the heading plus at most BULLETS bullets, each with its wrapped continuation lines.
+    Stopping at that count means a list the author wrote right under the block is never taken for
+    part of it, and text inside a fenced example is never touched.
+    """
+    lines = body.splitlines(keepends=True)
+    title_end, blocks, offset, fence, i = None, [], 0, None, 0
+    while i < len(lines):
+        line = lines[i]
+        mark = FENCE.match(line)
+        if fence:
+            # Only a marker of the same character, at least as long, alone on its line, closes it.
+            if mark and mark.group(1)[0] == fence[0] and len(mark.group(1)) >= len(fence) \
+                    and line.strip() == mark.group(1):
+                fence = None
+        elif mark:
+            fence = mark.group(1)
+        elif title_end is None and line.startswith("# "):
+            title_end = offset + len(line)
+        elif line.rstrip() == HOST_HEADING:
+            end, j, bullets = offset + len(line), i + 1, 0
+            while j < len(lines) and bullets < BULLETS and lines[j].startswith("- "):
+                bullets += 1
+                end += len(lines[j])
+                j += 1
+                while j < len(lines) and CONTINUATION.match(lines[j]):
+                    end += len(lines[j])
+                    j += 1
+            blocks.append((offset, end))
+            offset, i = end, j
+            continue
         offset += len(line)
-    return None
+        i += 1
+    return title_end, blocks
 
 
 def _closing_quote(text, quote):
@@ -137,12 +164,6 @@ def _description(frontmatter):
     return " ".join(" ".join(parts).split())
 
 
-def _placed_under_title(body):
-    at = _title_end(body)
-    start = body if at is None else body[at:]
-    return start.lstrip("\n").startswith(HOST_BLOCK)
-
-
 def check(root="."):
     errors = []
     for sp in _skill_files(root):
@@ -155,7 +176,7 @@ def check(root="."):
         if frontmatter is None:
             continue  # check-schema reports missing frontmatter
 
-        blocks = BLOCK.findall(body)
+        blocks = [body[start:end] for start, end in _outline(body)[1]]
         fix = "run python3 scripts/check-hosts.py --write"
         if not blocks:
             errors.append(f"{rel}: no '{HOST_HEADING}' section — {fix}")
@@ -163,7 +184,7 @@ def check(root="."):
             errors.append(f"{rel}: more than one '{HOST_HEADING}' section — {fix}")
         elif blocks[0] != HOST_BLOCK:
             errors.append(f"{rel}: host block differs from the shared text — {fix}")
-        elif not _placed_under_title(body):
+        elif _with_block(body) != body:
             errors.append(f"{rel}: host block is not directly under the title — {fix}")
 
         size = len(body.encode("utf-8"))
@@ -186,13 +207,15 @@ def check(root="."):
 
 def _with_block(body):
     """The body with exactly one host block, directly under the title; nothing else changes."""
-    stripped = BLOCK.sub("", body)
-    at = _title_end(stripped)
+    stripped = body
+    for start, end in reversed(_outline(body)[1]):
+        stripped = stripped[:start] + stripped[end:]
+    at = _outline(stripped)[0]
     if at is None:
-        # No title: keep any leading blank lines, then the block.
-        lead = len(stripped) - len(stripped.lstrip("\n"))
-        return stripped[:lead] + HOST_BLOCK + "\n" + stripped[lead:]
-    return stripped[:at] + "\n" + HOST_BLOCK + "\n" + stripped[at:].lstrip("\n")
+        # No title outside a code fence: the block leads the body.
+        lead = "\n" if stripped.startswith("\n") else ""
+        return lead + HOST_BLOCK + "\n" + stripped.lstrip("\n")
+    return stripped[:at].rstrip("\n") + "\n\n" + HOST_BLOCK + "\n" + stripped[at:].lstrip("\n")
 
 
 def write(root="."):

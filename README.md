@@ -1,9 +1,10 @@
 # Tasachii-Tools（タサチー・ツールズ）
 
-Nine plugins of reusable agent skills — READMEs, QA, HTML decks and pages, thinking partners,
-data engineering, full-stack design, and course building. Each plugin keeps one `skills/` tree
-that **Claude Code** and **Antigravity** load as it is; the same tree installs into Codex, is
-readable by Grok according to xAI's documentation, and exports to ChatGPT as an attachable guide.
+Seventeen reusable agent skills — READMEs, QA, HTML decks and pages, thinking partners, data
+engineering, full-stack design, and course building. Install one plugin, `tasachii-tools`, and
+every skill is there. **Claude Code**, **Antigravity**, and **Codex** load the same `skills/`
+trees; Grok reads them according to xAI's documentation, and ChatGPT takes them as attachable
+guides.
 The repository adds no hosted service or telemetry. Model processing and connected tools follow
 the host provider's permissions and data policies.
 
@@ -20,40 +21,41 @@ the host provider's permissions and data policies.
 
 ## Install
 
-One short section per host. Every host reads the same skills.
+`tasachii-tools` is one plugin that holds all 17 skills. One short section per host.
 
 ### Claude Code
 
 ```text
 /plugin marketplace add Tasachii/Tasachii-Tools
+/plugin install tasachii-tools@tasachii-tools
 ```
 
-Then choose plugins in the `/plugin` menu, or run `/plugin install craft-readme@tasachii-tools`.
-Call a skill as `/craft-readme:craft-readme` or `/craft-mind:decide`.
+On Claude Code 2.1.275 or later one line does both:
+`/plugin install tasachii-tools --marketplace Tasachii/Tasachii-Tools`.
+Call a skill as `/tasachii-tools:craft-readme` or `/tasachii-tools:decide`.
 
 ### Antigravity
 
 ```bash
-agy plugin install https://github.com/Tasachii/Tasachii-Tools/tree/main/plugins/craft-readme
+agy plugin install https://github.com/Tasachii/Tasachii-Tools
 ```
 
-One command per plugin — change the folder name at the end. Start a new conversation, then ask
-for the skill by name: **"Use craft-readme to update my README."**
+Start a new conversation, then ask for a skill by name: **"Use craft-readme to update my README."**
 
 ### Codex
 
 ```bash
 codex plugin marketplace add Tasachii/Tasachii-Tools
-codex plugin add craft-readme@tasachii-tools
+codex plugin add tasachii-tools@tasachii-tools
 ```
 
-Start a new session and pick the skill with `$`.
+Start a new session and pick a skill with `$`.
 
 ### Grok
 
 ```bash
 grok plugin marketplace add Tasachii/Tasachii-Tools
-grok plugin install craft-readme
+grok plugin install tasachii-tools
 ```
 
 These two commands were not run here: the `grok` CLI was not installed. They follow xAI's
@@ -72,7 +74,14 @@ Attach `dist/chatgpt/craft-readme.md` to a conversation and say **"Use the attac
 guide."** A guide holds the skill and its references as text; attaching it does not install tools
 or register commands. See [ChatGPT setup](docs/chatgpt.md).
 
-### Every plugin at once
+### One plugin instead of all
+
+Each of the nine plugins in the [table below](#plugins) also installs alone: use its name in
+place of `tasachii-tools`, and on Antigravity its folder —
+`agy plugin install https://github.com/Tasachii/Tasachii-Tools/tree/main/plugins/craft-readme`.
+Install either the bundle or single plugins, not both, or the same skill loads twice.
+
+### From a checkout
 
 ```bash
 git clone https://github.com/Tasachii/Tasachii-Tools.git
@@ -80,8 +89,8 @@ cd Tasachii-Tools
 bash scripts/install.sh
 ```
 
-`scripts/install.sh` installs every plugin in the catalog into each CLI it finds. It needs Bash
-and `python3`, skips only entries a CLI's own JSON listing confirms, and exits non-zero on a real
+`scripts/install.sh` installs `tasachii-tools` into each CLI it finds. It needs Bash and
+`python3`, skips only entries a CLI's own JSON listing confirms, and exits non-zero on a real
 error.
 
 | Flag | Effect |
@@ -90,18 +99,20 @@ error.
 | `--tool claude` · `codex` · `antigravity` | One host. The CLI must be installed. |
 | `--tool both` · `all` | Claude Code and Codex; `all` adds Antigravity. Every CLI is checked before any host changes. |
 | `--local` | Install from this checkout — use it for unpublished changes. |
-| `--source owner/repo` | Install from another GitHub repository, from its `main` branch. |
+| `--source owner/repo` | Install from another GitHub repository. |
 
-Antigravity has no command for adding a third-party marketplace, so the installer passes it one
-plugin folder at a time. From a checkout it always reinstalls; from GitHub it skips a plugin
-already installed at the checkout's version.
+Antigravity has no command for adding a third-party marketplace, so the installer passes it the
+repository itself. From a checkout it always reinstalls; from GitHub it skips a copy already
+installed at the checkout's version.
 
 Checked on 2026-12-04: Claude Code 2.1.336, Antigravity (`agy` 1.5.24), and Codex CLI 0.172.0 each
-installed plugins from this catalog. Grok was not run.
+installed `tasachii-tools` and listed its 17 skills. Grok was not run.
 [Platform compatibility](docs/compatibility.md) records each host's manifest, limits, and sources;
 the Claude Code [install guide](.claude-plugin/README.md) lists every install command.
 
 ## Plugins
+
+`tasachii-tools` bundles the nine plugins below and carries the marketplace version.
 
 | Plugin | Version | Skills | What it does |
 | --- | --- | --- | --- |
@@ -151,6 +162,8 @@ returns a draft or review and labels the checks **not run**.
 Tasachii-Tools/
 ├── .claude-plugin/marketplace.json      # source catalog (Claude Code, Grok)
 ├── .agents/plugins/marketplace.json     # generated Codex catalog
+├── plugin.json                          # generated bundle manifest (Antigravity)
+├── .codex-plugin/plugin.json            # generated bundle manifest (Codex)
 ├── plugins/<plugin>/
 │   ├── .claude-plugin/plugin.json       # source: identity, version, links, keywords
 │   ├── .codex-plugin/plugin.json        # generated Codex manifest
@@ -175,7 +188,8 @@ the other manifests from them.
 | Skills | One `skills/` tree per plugin, never a copy per host — a fix lands everywhere at once, and the hosts cannot drift apart. |
 | Manifests | Hand-edit the Claude Code manifests only; generate the rest. A guard fails the build when a generated file is stale. |
 | Host block | Every skill carries the same `## Host compatibility` section, because a host loads one skill at a time and nothing else travels with it. |
-| Descriptions | At most 700 bytes. On Antigravity, the skills dropped from an over-full skill list were the ones with the longest descriptions. |
+| One install | `tasachii-tools` lists every skill folder instead of copying it, so one command installs all 17 and the single plugins stay installable. A guard fails when a new skill is missing from the list. |
+| Descriptions | At most 700 bytes. On Antigravity, the skills dropped from an over-full skill list were among those with the longest descriptions. |
 | Long skills | A `SKILL.md` body stays within 24,000 bytes, the most Antigravity loads; `craft-teach` keeps its appendices in `references/`. |
 | Antigravity catalog | None. Its catalogs need an archive URL and a `sha256` per plugin, and the CLI cannot add a third-party one, so plugins install by folder. |
 | Grok | Documented, not claimed. The commands come from xAI's pages and stay marked untested until they are run. |
@@ -200,7 +214,7 @@ python3 -m unittest discover -s tests  # inject each fault class, assert the gua
 | `check-triggers` | one trigger phrase claimed by two skills (error); over-broad bare words (advisory) |
 | `check-codex-compat` | a `${CLAUDE_PLUGIN_ROOT}` command with no unset-fallback (error); a Claude-only tool token (advisory) |
 | `check-hosts` | an edited or missing host block, a body above the 24,000 bytes Antigravity loads, a description above 700 bytes |
-| `sync-manifests --check` | stale generated manifests, a source manifest missing a field, a manifest left by a removed plugin |
+| `sync-manifests --check` | stale generated manifests, a source manifest missing a field, a manifest left by a removed plugin, a bundle that misses a skill or lags the marketplace version |
 | `check-shell` | shell syntax and quoting problems, through ShellCheck |
 
 Installer and export tests use temporary directories and stub CLIs; they do not touch installed
@@ -217,7 +231,7 @@ npm run test:page-check
 ## Versioning
 
 Each plugin is versioned independently in its own `plugin.json` — the number in the Plugins table.
-The marketplace's `metadata.version` (currently `0.14.1`) is the **repo release** version: it
+The marketplace's `metadata.version` (currently `0.15.0`) is the **repo release** version: it
 bumps on each published release, while plugin versions move on their own.
 
 CI enforces this. `manifest-check` lints the scripts, runs `check-all.py`, and runs the `tests/`

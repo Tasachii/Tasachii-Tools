@@ -102,7 +102,10 @@ def check(root="."):
     table = _readme_table_versions(readme)
 
     # Plugin versions: plugin.json == README table row.
-    for p in mkt["plugins"]:
+    # The bundle (source "./") is every skill in one plugin, versioned with the marketplace; it has
+    # no row in the README table. sync-manifests.py keeps its version and skill list in step.
+    single = [p for p in mkt["plugins"] if p["source"] != "./"]
+    for p in single:
         name, src = p["name"], p["source"]
         pv = _load_json(os.path.join(root, src, ".claude-plugin/plugin.json"))["version"]
         if table.get(name) != pv:
@@ -111,7 +114,8 @@ def check(root="."):
             )
 
     # Plugin-name set: marketplace == README table.
-    mkt_names = {p["name"] for p in mkt["plugins"]}
+    mkt_names = {p["name"] for p in single}
+    all_names = {p["name"] for p in mkt["plugins"]}
     if mkt_names != set(table):
         only_mkt = sorted(mkt_names - set(table))
         only_readme = sorted(set(table) - mkt_names)
@@ -122,11 +126,12 @@ def check(root="."):
 
     guide = _read(os.path.join(root, ".claude-plugin/README.md"))
     guide_commands, guide_table = _install_guide_names(guide)
-    for label, names in (("install commands", guide_commands), ("Plugins table", guide_table)):
-        if names != mkt_names:
+    for label, names, wanted in (("install commands", guide_commands, all_names),
+                                 ("Plugins table", guide_table, mkt_names)):
+        if names != wanted:
             errors.append(
                 f"install guide {label} plugin-name mismatch "
-                f"(missing: {sorted(mkt_names - names)}; extra: {sorted(names - mkt_names)})"
+                f"(missing: {sorted(wanted - names)}; extra: {sorted(names - wanted)})"
             )
 
     # README prose mention of the marketplace version.

@@ -10,6 +10,11 @@ Generated (never hand-edited):
                                              Antigravity loads as a native plugin
   plugins/<name>/.codex-plugin/plugin.json   Codex plugin manifest
   .agents/plugins/marketplace.json           Codex catalog
+  plugin.json, .codex-plugin/plugin.json     the bundle's manifests at the repository root
+
+The bundle is the catalog entry whose source is "./": one plugin that lists every skill of every
+other plugin, so a host installs the whole collection in one step. Its `skills` list and `version`
+inside the source catalog are derived too; writing refreshes them, `--check` rejects a stale one.
 
 Skills are never duplicated: every host reads the same `skills/` tree beside these manifests.
 """
@@ -28,6 +33,8 @@ REQUIRED_SOURCE_FIELDS = PORTABLE_FIELDS
 AUTHOR_FIELDS = {'name', 'email', 'url'}
 # Stricter than the Agent Plugins pattern (which also allows dots): Grok accepts only these.
 NAME = re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
+BUNDLE_SOURCE = './'
+REPOSITORY = 'https://github.com/Tasachii/Tasachii-Tools'
 
 
 def _validate_source(name, original):
@@ -60,12 +67,75 @@ def _short(description, limit=100):
     return head[:limit].rsplit(' ', 1)[0].rstrip(' ,;:(—-')
 
 
+def _load_catalog(root):
+    return json.loads((root / '.claude-plugin/marketplace.json').read_text(encoding='utf-8'))
+
+
+def bundle_entry(root, source):
+    """The bundle entry as it must read, or None when the catalog has no bundle."""
+    entry = next((p for p in source['plugins'] if p.get('source') == BUNDLE_SOURCE), None)
+    if entry is None:
+        return None
+    skills = []
+    for plugin in source['plugins']:
+        if plugin.get('source') == BUNDLE_SOURCE:
+            continue
+        base = root / 'plugins' / plugin['name'] / 'skills'
+        skills += ['./' + path.parent.relative_to(root).as_posix() for path in sorted(base.glob('*/SKILL.md'))]
+    names = [Path(skill).name for skill in skills]
+    if len(set(names)) != len(names):
+        raise ValueError('two plugins ship a skill with the same name; the bundle cannot hold both')
+    if not NAME.match(entry['name']) or not str(entry.get('description', '')).strip():
+        raise ValueError('the bundle entry needs a valid name and a description')
+    return {**entry, 'strict': False, 'version': source['metadata']['version'], 'skills': skills}
+
+
 def documents(root=ROOT):
     root = Path(root)
-    source = json.loads((root / '.claude-plugin/marketplace.json').read_text(encoding='utf-8'))
+    source = _load_catalog(root)
     entries = []
     result = {}
+    bundle = bundle_entry(root, source)
+    if bundle is not None:
+        author = {'name': source['owner']['name']}
+        # No Agent Plugins `$schema` here: in that mode Antigravity ignores the `skills` list.
+        result[Path('plugin.json')] = {
+            'name': bundle['name'],
+            'version': bundle['version'],
+            'description': bundle['description'],
+            'author': author,
+            'homepage': REPOSITORY,
+            'repository': REPOSITORY,
+            'license': 'MIT',
+            'skills': bundle['skills'],
+        }
+        result[Path('.codex-plugin/plugin.json')] = {
+            'name': bundle['name'],
+            'version': bundle['version'],
+            'description': bundle['description'],
+            'author': author,
+            'skills': bundle['skills'],
+            'repository': REPOSITORY,
+            'license': 'MIT',
+            'interface': {
+                'displayName': bundle['name'],
+                'shortDescription': _short(bundle['description']),
+                'longDescription': bundle['description'],
+                'developerName': author['name'],
+                'category': 'Productivity',
+                'capabilities': [],
+                'defaultPrompt': [f"Use {bundle['name']} to help with my task."],
+            },
+        }
+        entries.append({
+            'name': bundle['name'],
+            'source': {'source': 'local', 'path': './'},
+            'policy': {'installation': 'AVAILABLE', 'authentication': 'ON_INSTALL'},
+            'category': 'Productivity',
+        })
     for plugin in source['plugins']:
+        if plugin.get('source') == BUNDLE_SOURCE:
+            continue
         name = plugin['name']
         path = Path(plugin['source'])
         if path != Path('plugins') / name:
@@ -135,7 +205,30 @@ def check(root=ROOT):
             errors.append(f'{path}: out of sync; run python3 scripts/sync-manifests.py')
     for path in _orphans(root, expected):
         errors.append(f'{path}: generated manifest for a plugin that is not in the catalog; delete it')
+    source = _load_catalog(root)
+    for index, plugin in enumerate(source['plugins']):
+        if plugin.get('source') == BUNDLE_SOURCE and plugin != bundle_entry(root, source):
+            errors.append(
+                f'.claude-plugin/marketplace.json: bundle entry {plugin.get("name")!r} is out of sync '
+                '(skills list or version); run python3 scripts/sync-manifests.py'
+            )
     return errors
+
+
+def refresh_bundle(root=ROOT):
+    """Rewrite the bundle entry inside the source catalog. Returns True when the file changed."""
+    root = Path(root)
+    path = root / '.claude-plugin/marketplace.json'
+    source = _load_catalog(root)
+    expected = bundle_entry(root, source)
+    changed = False
+    for index, plugin in enumerate(source['plugins']):
+        if plugin.get('source') == BUNDLE_SOURCE and plugin != expected:
+            source['plugins'][index] = expected
+            changed = True
+    if changed:
+        path.write_text(json.dumps(source, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    return changed
 
 
 def main():
@@ -148,6 +241,8 @@ def main():
             parser.exit(1, '\n'.join(errors) + '\n')
         print('Host manifests match the shared source.')
     else:
+        if refresh_bundle():
+            print('.claude-plugin/marketplace.json')
         for path, value in documents().items():
             target = ROOT / path
             target.parent.mkdir(parents=True, exist_ok=True)

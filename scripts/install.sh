@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Install every Tasachii-Tools plugin into Claude Code, Codex, and/or Antigravity in one command.
+# Install Tasachii-Tools into Claude Code, Codex, and/or Antigravity in one command. Installs the
+# `tasachii-tools` bundle — one plugin holding every skill — when the catalog has one.
 #
 # Usage:
 #   scripts/install.sh                       # auto-detect installed tools
@@ -19,7 +20,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MANIFEST="$REPO_ROOT/.claude-plugin/marketplace.json"
 
 usage() {
-  sed -n '2,11p' "${BASH_SOURCE[0]}"
+  sed -n '2,12p' "${BASH_SOURCE[0]}"
 }
 
 die() {
@@ -84,11 +85,28 @@ with open(sys.argv[1], encoding="utf-8") as stream:
 plugins = data.get("plugins")
 if not isinstance(plugins, list) or not plugins:
     raise SystemExit("marketplace manifest has no plugins")
+names, bundle = [], []
 for plugin in plugins:
     name = plugin.get("name") if isinstance(plugin, dict) else None
     if not isinstance(name, str) or not name or "\n" in name:
         raise SystemExit("marketplace manifest contains an invalid plugin name")
-    print(name)
+    names.append(name)
+    if plugin.get("source") == "./":
+        bundle.append(name)
+# The bundle already holds every skill; installing the single plugins beside it would load each
+# skill twice, so the bundle alone is installed when the catalog has one.
+print("\n".join(bundle or names))
+' "$MANIFEST")"
+
+# The bundle plugin lives at the repository root, not under plugins/<name>. Empty when there is none.
+bundle_name="$(python3 -c '
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as stream:
+    plugins = json.load(stream).get("plugins") or []
+names = [p.get("name") for p in plugins if isinstance(p, dict) and p.get("source") == "./"]
+print(names[0] if names and isinstance(names[0], str) else "")
 ' "$MANIFEST")"
 
 require_binary() {
@@ -135,8 +153,9 @@ if not isinstance(rows, list):
     raise SystemExit(f"unexpected {host} {kind} JSON schema")
 for row in rows:
     value = row.get(key) if isinstance(row, dict) else None
-    if isinstance(value, str):
-        print(value)
+    if not isinstance(value, str):
+        raise SystemExit(f"unexpected {host} {kind} JSON row without {key!r}")
+    print(value)
 ' "$host" "$kind"
 }
 
@@ -186,32 +205,81 @@ antigravity_source_is_local() {
   return 1
 }
 
+# Where a plugin sits inside a source: the bundle is the root, the others are plugins/<name>.
+plugin_is_bundle() {
+  [ -n "$bundle_name" ] && [ "$1" = "$bundle_name" ]
+}
+
 antigravity_source_ok() {
   local name
   if antigravity_source_is_local; then
-    # Every catalogued plugin must be there, so a missing folder cannot stop the run halfway.
+    # Every plugin to install must be there, so a missing folder cannot stop the run halfway.
     while IFS= read -r name; do
       [ -n "$name" ] || continue
-      [ -d "$SOURCE/plugins/$name" ] || return 1
+      if plugin_is_bundle "$name"; then
+        [ -f "$SOURCE/plugin.json" ] || return 1
+      else
+        [ -d "$SOURCE/plugins/$name" ] || return 1
+      fi
     done <<EOF
 $plugin_names
 EOF
     return 0
   fi
   case "$SOURCE" in
-    *.git) return 1 ;;
+    *.git|*/.|*/..) return 1 ;;
   esac
-  [[ "$SOURCE" =~ ^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+$ ]]
+  [[ "$SOURCE" =~ ^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?/[A-Za-z0-9._-]+$ ]]
 }
 
 # Reject an unusable source before any host is changed, so a bad value cannot leave a half-install.
 check_antigravity_source() {
   antigravity_source_ok ||
-    die "Antigravity needs --source owner/repo (GitHub) or a checkout holding every plugins/<name> folder (--local); got: $SOURCE"
+    die "Antigravity needs --source owner/repo (GitHub) or a checkout holding the plugin folders (--local); got: $SOURCE"
 }
 
-# The version this checkout declares for a plugin, or nothing when the checkout does not hold it.
-catalog_version() {
+# Antigravity copies the folder it is given. For the bundle that folder is the whole checkout, so
+# hand it a clean copy instead: tracked and untracked files, nothing Git ignores (.git itself,
+# node_modules, caches). Prints the copy's path, or nothing when the source is not a Git checkout.
+STAGED=""
+cleanup_staged() {
+  if [ -n "$STAGED" ]; then
+    rm -rf "$STAGED"
+  fi
+}
+trap cleanup_staged EXIT
+
+stage_checkout() {
+  python3 -c '
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+source = sys.argv[1]
+try:
+    listed = subprocess.run(
+        ["git", "-C", source, "ls-files", "-co", "--exclude-standard", "-z"],
+        capture_output=True, check=True,
+    ).stdout
+except (OSError, subprocess.CalledProcessError):
+    raise SystemExit(0)
+dest = os.path.join(tempfile.mkdtemp(prefix="tasachii-tools-"), "plugin")
+for raw in listed.split(b"\0"):
+    rel = raw.decode("utf-8", "surrogateescape")
+    src = os.path.join(source, rel)
+    if not rel or os.path.islink(src) or not os.path.isfile(src):
+        continue
+    out = os.path.join(dest, rel)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    shutil.copy2(src, out)
+print(dest)
+' "$SOURCE"
+}
+
+# The version this checkout declares in a manifest file, or nothing when the file is not there.
+manifest_version() {
   python3 -c '
 import json
 import sys
@@ -222,11 +290,11 @@ try:
 except (OSError, ValueError):
     version = None
 print(version if isinstance(version, str) else "")
-' "$REPO_ROOT/plugins/$1/.claude-plugin/plugin.json"
+' "$2"
 }
 
 install_into_antigravity() {
-  local raw status installed name version target
+  local raw status installed name version target subpath manifest url staged
 
   if raw="$(agy plugin list --json)"; then
     :
@@ -250,17 +318,30 @@ for row in rows:
 
   while IFS= read -r name; do
     [ -n "$name" ] || continue
+    if plugin_is_bundle "$name"; then
+      subpath="" manifest="$REPO_ROOT/plugin.json" url="https://github.com/$SOURCE"
+    else
+      subpath="/plugins/$name" manifest="$REPO_ROOT/plugins/$name/.claude-plugin/plugin.json"
+      url="https://github.com/$SOURCE/tree/main/plugins/$name"
+    fi
     if antigravity_source_is_local; then
       # A checkout may hold unreleased edits under an unchanged version, so always reinstall;
       # Antigravity swaps the new copy in whole.
-      target="$SOURCE/plugins/$name"
+      target="$SOURCE$subpath"
+      if plugin_is_bundle "$name"; then
+        staged="$(stage_checkout)"
+        if [ -n "$staged" ]; then
+          STAGED="$(dirname "$staged")"
+          target="$staged"
+        fi
+      fi
     else
-      version="$(catalog_version "$name")"
+      version="$(manifest_version "$name" "$manifest")"
       if [ -n "$version" ] && contains_line "$name $version" "$installed"; then
         echo "= agy: $name $version is already installed"
         continue
       fi
-      target="https://github.com/$SOURCE/tree/main/plugins/$name"
+      target="$url"
     fi
     echo "→ agy: installing $name"
     agy plugin install "$target"

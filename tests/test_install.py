@@ -23,6 +23,10 @@ args = sys.argv[1:]
 with open(os.environ["STUB_LOG"], "a", encoding="utf-8") as stream:
     stream.write(json.dumps([host, *args]) + "\n")
 
+if os.environ.get("STUB_LIST_TARGET") and args[:2] == ["plugin", "install"] and os.path.isdir(args[-1]):
+    with open(os.environ["STUB_LIST_TARGET"], "w", encoding="utf-8") as stream:
+        json.dump(sorted(os.listdir(args[-1])), stream)
+
 fail_match = os.environ.get("STUB_FAIL_MATCH", "")
 if fail_match and fail_match in " ".join(args):
     print(os.environ.get("STUB_ERROR", "stub failure"), file=sys.stderr)
@@ -40,7 +44,7 @@ elif args == ["plugin", "list", "--json"]:
         rows = [value.partition("@") for value in installed]
         print(json.dumps([{"name": name, "version": version} for name, _, version in rows]))
     elif host == "claude":
-        print(json.dumps([{"id": plugin_id} for plugin_id in installed]))
+        print(json.dumps([{os.environ.get("STUB_ROW_KEY", "id"): plugin_id} for plugin_id in installed]))
     else:
         print(json.dumps({"installed": [{"pluginId": plugin_id} for plugin_id in installed]}))
 '''
@@ -274,6 +278,9 @@ class InstallerCase(unittest.TestCase):
             "owner/repo.git",
             "owner/repo#dev",
             "owner/*",
+            "owner/..",
+            "owner/.",
+            "a-/b",
             "~me/repo",
             str(self.temp),  # an existing directory that holds no plugins
         ):
@@ -288,7 +295,7 @@ class InstallerCase(unittest.TestCase):
         self.add_catalog_version("alpha", "1.0.0")  # the catalog also lists beta
         result = self.run_installer("--tool", "antigravity", "--local")
         self.assertEqual(result.returncode, 2)
-        self.assertIn("every plugins/<name> folder", result.stderr)
+        self.assertIn("holding the plugin folders", result.stderr)
         self.assertEqual(self.calls(), [])
 
     def test_a_relative_owner_repo_is_never_mistaken_for_a_local_folder(self):
@@ -318,6 +325,83 @@ class InstallerCase(unittest.TestCase):
         self.assertEqual(result.returncode, 7)
         self.assertIn("copy failed", result.stderr)
         self.assertEqual(len(self.calls()), 2)
+
+    def add_bundle(self, version="3.0.0"):
+        """Give the fixture catalog a bundle entry at the repository root."""
+        path = self.repo / ".claude-plugin" / "marketplace.json"
+        catalog = json.loads(path.read_text(encoding="utf-8"))
+        catalog["plugins"].insert(0, {"name": "everything", "source": "./"})
+        path.write_text(json.dumps(catalog), encoding="utf-8")
+        (self.repo / "plugin.json").write_text(json.dumps({"name": "everything", "version": version}))
+
+    def test_a_catalog_with_a_bundle_installs_only_the_bundle(self):
+        self.add_bundle()
+        self.add_host("claude")
+        result = self.run_installer("--tool", "claude")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        installs = [call for call in self.calls() if call[1:3] == ["plugin", "install"]]
+        self.assertEqual(installs, [["claude", "plugin", "install", "everything@tasachii-tools"]])
+
+    def test_antigravity_installs_the_bundle_from_the_repository_root(self):
+        self.add_bundle()
+        self.add_host("agy")
+        result = self.run_installer("--tool", "antigravity", "--local")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls()[-1], ["agy", "plugin", "install", str(self.repo)])
+
+        self.log.unlink()
+        result = self.run_installer("--tool", "antigravity", "--source", "owner/repo")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls()[-1], ["agy", "plugin", "install", "https://github.com/owner/repo"])
+
+        self.log.unlink()
+        result = self.run_installer(
+            "--tool", "antigravity", "--source", "owner/repo", STUB_INSTALLED="everything@3.0.0"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls(), [["agy", "plugin", "list", "--json"]])
+        self.assertIn("everything 3.0.0 is already installed", result.stdout)
+
+    @unittest.skipUnless(shutil.which("git"), "git not installed")
+    def test_a_git_checkout_reaches_antigravity_as_a_clean_copy(self):
+        self.add_bundle()
+        self.add_host("agy")
+        for command in ("git", "rm"):
+            (self.bin / command).symlink_to(shutil.which(command))
+        (self.repo / ".gitignore").write_text("ignored/\n", encoding="utf-8")
+        (self.repo / "ignored").mkdir()
+        (self.repo / "ignored" / "big.bin").write_text("x", encoding="utf-8")
+        (self.repo / "untracked.md").write_text("new work", encoding="utf-8")
+        git = ["git", "-C", str(self.repo), "-c", "user.name=t", "-c", "user.email=t@example.com"]
+        subprocess.run([*git, "init", "-q"], check=True)
+        subprocess.run([*git, "add", "plugin.json", ".gitignore"], check=True)
+        subprocess.run([*git, "commit", "-q", "-m", "init"], check=True)
+
+        listing = self.temp / "listing.json"
+        result = self.run_installer("--tool", "antigravity", "--local", STUB_LIST_TARGET=str(listing))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        target = self.calls()[-1][-1]
+        self.assertNotEqual(target, str(self.repo))
+        seen = json.loads(listing.read_text(encoding="utf-8"))
+        self.assertIn("plugin.json", seen)
+        self.assertIn("untracked.md", seen)      # unpublished work still installs
+        self.assertNotIn("ignored", seen)
+        self.assertNotIn(".git", seen)
+        self.assertFalse(os.path.exists(target), "the staged copy is removed afterwards")
+
+    def test_a_checkout_without_the_bundle_manifest_is_rejected_up_front(self):
+        self.add_bundle()
+        (self.repo / "plugin.json").unlink()
+        self.add_host("agy")
+        result = self.run_installer("--tool", "antigravity", "--local")
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(self.calls(), [])
+
+    def test_a_listing_row_without_the_expected_key_is_an_error(self):
+        self.add_host("claude")
+        result = self.run_installer("--tool", "claude", STUB_INSTALLED="alpha@tasachii-tools", STUB_ROW_KEY="other")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("JSON row without", result.stderr)
 
     def test_all_preflights_every_binary_before_changing_any_host(self):
         self.add_host("claude")

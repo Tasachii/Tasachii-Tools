@@ -1,0 +1,40 @@
+{
+  "name": "tasachii-tools",
+  "version": "0.15.0",
+  "description": "Every Tasachii-Tools skill in one plugin — READMEs, QA, HTML decks and pages, thinking partners, data engineering, full-stack design, and course building. Install this instead of the single plugins below.",
+  "author": {
+    "name": "Phasathat Jaruchitsophon"
+  },
+  "skills": [
+    "./plugins/craft-readme/skills/craft-readme",
+    "./plugins/craft-caffe/skills/craft-caffe",
+    "./plugins/craft-qa/skills/craft-qa",
+    "./plugins/craft-slides/skills/craft-slides",
+    "./plugins/craft-html/skills/craft-html",
+    "./plugins/craft-mind/skills/decide",
+    "./plugins/craft-mind/skills/grill-me",
+    "./plugins/craft-mind/skills/roadmap",
+    "./plugins/craft-mind/skills/sensei",
+    "./plugins/craft-data/skills/data-contract",
+    "./plugins/craft-data/skills/de-interview",
+    "./plugins/craft-data/skills/pipeline-review",
+    "./plugins/craft-data/skills/sql-surgeon",
+    "./plugins/craft-stack/skills/api-design",
+    "./plugins/craft-stack/skills/db-schema",
+    "./plugins/craft-stack/skills/feature-spec",
+    "./plugins/craft-teach/skills/craft-teach"
+  ],
+  "repository": "https://github.com/Tasachii/Tasachii-Tools",
+  "license": "MIT",
+  "interface": {
+    "displayName": "tasachii-tools",
+    "shortDescription": "Every Tasachii-Tools skill in one plugin",
+    "longDescription": "Every Tasachii-Tools skill in one plugin — READMEs, QA, HTML decks and pages, thinking partners, data engineering, full-stack design, and course building. Install this instead of the single plugins below.",
+    "developerName": "Phasathat Jaruchitsophon",
+    "category": "Productivity",
+    "capabilities": [],
+    "defaultPrompt": [
+      "Use tasachii-tools to help with my task."
+    ]
+  }
+}

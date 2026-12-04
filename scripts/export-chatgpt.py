@@ -13,6 +13,8 @@ def catalog(root=ROOT):
     marketplace = json.loads((root / '.claude-plugin/marketplace.json').read_text(encoding='utf-8'))
     skills = {}
     for entry in marketplace['plugins']:
+        if entry['source'] == './':
+            continue  # the bundle repeats the skills of the plugins below
         plugin = (root / entry['source']).resolve()
         if not plugin.is_relative_to(root.resolve()):
             raise ValueError(f"Plugin path escapes repository: {entry['name']}")

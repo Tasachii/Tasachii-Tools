@@ -284,6 +284,20 @@ class TestCodexCompat(FaultCase):
             _write(os.path.join(refs, "extra.md"), "Run `${CLAUDE_PLUGIN_ROOT}/skills/craft-qa/x.mjs`.\n")
         self.assertCaught("codex-compat", inject, contains="extra.md")
 
+    def test_common_fallback_phrasings_are_accepted(self):
+        phrasings = (
+            "If `${CLAUDE_PLUGIN_ROOT}` is unset, resolve it from this skill's directory.",
+            "If `CLAUDE_PLUGIN_ROOT` is not defined, use the skill directory.",
+            "When ${CLAUDE_PLUGIN_ROOT} is undefined, use the skill directory.",
+            "If `${CLAUDE_PLUGIN_ROOT}` is empty or is missing, use the skill directory.",
+            "If `${CLAUDE_PLUGIN_ROOT}` isn’t set, use the skill directory.",
+            "If the CLAUDE_PLUGIN_ROOT variable is unset, use the skill directory.",
+            "On hosts that do not export `CLAUDE_PLUGIN_ROOT`, use the skill directory.",
+        )
+        for phrase in phrasings:
+            with self.subTest(phrase=phrase):
+                self.assertTrue(CODEX.FALLBACK.search(phrase))
+
     def test_plugin_root_with_fallback_is_allowed(self):
         # The same reference passes once it spells out the unset-variable fallback.
         with tempfile.TemporaryDirectory() as tmp:
@@ -304,7 +318,7 @@ class TestHosts(FaultCase):
     def test_missing_host_block(self):
         def inject(t):
             p = _skill(t, "craft-caffe")
-            _write(p, HOSTS.BLOCK.sub("", _read(p), count=1))
+            _write(p, _read(p).replace(HOSTS.HOST_BLOCK, "", 1))
         self.assertCaught("hosts", inject, contains="no '## Host compatibility'")
 
     def test_duplicate_host_block(self):
@@ -315,7 +329,7 @@ class TestHosts(FaultCase):
     def test_host_block_not_under_the_title(self):
         def inject(t):
             p = _skill(t, "craft-caffe")
-            _write(p, HOSTS.BLOCK.sub("", _read(p), count=1) + "\n" + HOSTS.HOST_BLOCK)
+            _write(p, _read(p).replace(HOSTS.HOST_BLOCK, "", 1) + "\n" + HOSTS.HOST_BLOCK)
         self.assertCaught("hosts", inject, contains="not directly under the title")
 
     def test_body_limit_counts_bytes_not_characters(self):
@@ -380,7 +394,7 @@ class TestHostsWrite(unittest.TestCase):
         self.assertRestored(lambda s: s.replace("- Do not claim independent", "- Claim independent", 1))
 
     def test_inserts_a_missing_block(self):
-        self.assertRestored(lambda s: HOSTS.BLOCK.sub("", s, count=1))
+        self.assertRestored(lambda s: s.replace(HOSTS.HOST_BLOCK, "", 1))
 
     def test_replaces_a_hand_wrapped_bullet_whole(self):
         self.assertRestored(lambda s: s.replace(
@@ -393,13 +407,60 @@ class TestHostsWrite(unittest.TestCase):
         self.assertRestored(lambda s: s + HOSTS.HOST_BLOCK)
 
     def test_moves_a_misplaced_block_under_the_title(self):
-        self.assertRestored(lambda s: HOSTS.BLOCK.sub("", s, count=1) + HOSTS.HOST_BLOCK, plugin="craft-caffe")
+        self.assertRestored(lambda s: s.replace(HOSTS.HOST_BLOCK, "", 1) + HOSTS.HOST_BLOCK, plugin="craft-caffe")
+
+    def test_keeps_a_list_the_author_wrote_right_under_the_block(self):
+        mine = "- my own bullet one\n- my own bullet two\n    indented code line\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            _fixture(tmp)
+            p = _skill(tmp, "craft-qa")
+            _write(p, _read(p).replace(HOSTS.HOST_BLOCK, HOSTS.HOST_BLOCK + mine, 1))
+            HOSTS.write(tmp)
+            self.assertIn(HOSTS.HOST_BLOCK + "\n" + mine, _read(p))
+            self.assertEqual([e for e in HOSTS.check(tmp) if "craft-qa/skills/craft-qa" in e], [])
+
+    def test_leaves_a_block_quoted_inside_a_code_fence(self):
+        example = "\n```md\n" + HOSTS.HOST_BLOCK + "```\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            _fixture(tmp)
+            p = _skill(tmp, "craft-qa")
+            _write(p, _read(p) + example)
+            before = _read(p)
+            self.assertEqual([e for e in HOSTS.check(tmp) if "craft-qa/skills/craft-qa" in e], [])
+            HOSTS.write(tmp)
+            self.assertEqual(_read(p), before)
 
     def test_never_inserts_inside_a_code_fence(self):
-        body = "\nIntro line.\n\n```bash\n# install deps\nnpm ci\n```\n"
-        fixed = HOSTS._with_block(body)
-        self.assertTrue(fixed.lstrip("\n").startswith(HOSTS.HOST_BLOCK))
-        self.assertIn("```bash\n# install deps\nnpm ci\n```", fixed)
+        fences = (
+            "```bash\n# install deps\nnpm ci\n```\n",
+            "````md\n```bash\n# inner\n```\n````\n",        # a longer fence holding a shorter one
+            "```bash\n~~~\n# still code\n```\n",             # the other fence character inside
+            "- step\n\n   ```bash\n   # indented fence\n   ```\n",
+        )
+        for fence in fences:
+            with self.subTest(fence=fence):
+                body = "\nIntro line.\n\n" + fence
+                fixed = HOSTS._with_block(body)
+                self.assertTrue(fixed.lstrip("\n").startswith(HOSTS.HOST_BLOCK), fixed[:80])
+                self.assertTrue(fixed.endswith(fence))
+
+    def test_is_idempotent_on_awkward_bodies(self):
+        bodies = (
+            "# Title",                                       # no newline after the title
+            "\n```md\n# only heading is fenced\n```\n",
+            "\n# Title\n\n" + HOSTS.HOST_BLOCK.rstrip("\n"),  # block ends the file, no newline
+            "\n# Title\nText straight under the title.\n",
+        )
+        for body in bodies:
+            with self.subTest(body=body[:30]):
+                once = HOSTS._with_block(body)
+                self.assertEqual(HOSTS._with_block(once), once)
+                self.assertEqual(once.count(HOSTS.HOST_HEADING), 1)
+                self.assertEqual(once.count("- Do not claim independent"), 1)
+
+    def test_description_escapes_and_quotes(self):
+        read = HOSTS._description
+        self.assertEqual(read('description: "say \\"hi\\" twice"\nname: x\n'), 'say \\"hi\\" twice')
 
     def test_leaves_crlf_files_alone(self):
         with tempfile.TemporaryDirectory() as tmp:

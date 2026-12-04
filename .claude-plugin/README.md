@@ -17,7 +17,16 @@ Locally, before pushing:
 /plugin marketplace add .
 ```
 
-## Install a plugin
+## Install everything
+
+```text
+/plugin install tasachii-tools@tasachii-tools
+```
+
+`tasachii-tools` is one plugin holding all 17 skills. Install it, or the single plugins below —
+not both, or the same skill loads twice.
+
+## Install a single plugin
 
 ```text
 /plugin install craft-readme@tasachii-tools
@@ -41,11 +50,11 @@ The skill files are shared; each host reads them through its own manifest.
 
 | Host | Install |
 | --- | --- |
-| Antigravity | `agy plugin install https://github.com/Tasachii/Tasachii-Tools/tree/main/plugins/craft-html` |
-| Codex | `codex plugin marketplace add Tasachii/Tasachii-Tools`, then `codex plugin add craft-html@tasachii-tools` |
+| Antigravity | `agy plugin install https://github.com/Tasachii/Tasachii-Tools` |
+| Codex | `codex plugin marketplace add Tasachii/Tasachii-Tools`, then `codex plugin add tasachii-tools@tasachii-tools` |
 | ChatGPT | `python3 scripts/export-chatgpt.py --skill craft-readme`, then attach the generated file |
 
-From a checkout, `bash scripts/install.sh` installs every plugin into each CLI it finds
+From a checkout, `bash scripts/install.sh` installs `tasachii-tools` into each CLI it finds
 (`--tool claude`, `codex`, or `antigravity` picks one; `--local` uses unpublished changes).
 See [Install](../README.md#install) and [Platform compatibility](../docs/compatibility.md).
 

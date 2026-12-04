@@ -90,6 +90,8 @@ def check(root="."):
             errors.append(f"{where}: 'source' should be a repo-relative path starting with './' ({src!r})")
         if not (isinstance(name, str) and isinstance(src, str)):
             continue
+        if src == "./":
+            continue  # the bundle is the repository root; sync-manifests.py checks it
 
         pdir = os.path.join(root, src)
         expected_dir = os.path.basename(src.rstrip("/"))

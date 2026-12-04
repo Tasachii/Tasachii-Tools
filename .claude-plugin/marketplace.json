@@ -5,9 +5,35 @@
   },
   "metadata": {
     "description": "Reusable agent skills for Claude Code, Antigravity, Codex, and Grok — one shared skills tree per plugin, with uploadable ChatGPT guides.",
-    "version": "0.14.1"
+    "version": "0.15.0"
   },
   "plugins": [
+    {
+      "name": "tasachii-tools",
+      "source": "./",
+      "strict": false,
+      "description": "Every Tasachii-Tools skill in one plugin — READMEs, QA, HTML decks and pages, thinking partners, data engineering, full-stack design, and course building. Install this instead of the single plugins below.",
+      "version": "0.15.0",
+      "skills": [
+        "./plugins/craft-readme/skills/craft-readme",
+        "./plugins/craft-caffe/skills/craft-caffe",
+        "./plugins/craft-qa/skills/craft-qa",
+        "./plugins/craft-slides/skills/craft-slides",
+        "./plugins/craft-html/skills/craft-html",
+        "./plugins/craft-mind/skills/decide",
+        "./plugins/craft-mind/skills/grill-me",
+        "./plugins/craft-mind/skills/roadmap",
+        "./plugins/craft-mind/skills/sensei",
+        "./plugins/craft-data/skills/data-contract",
+        "./plugins/craft-data/skills/de-interview",
+        "./plugins/craft-data/skills/pipeline-review",
+        "./plugins/craft-data/skills/sql-surgeon",
+        "./plugins/craft-stack/skills/api-design",
+        "./plugins/craft-stack/skills/db-schema",
+        "./plugins/craft-stack/skills/feature-spec",
+        "./plugins/craft-teach/skills/craft-teach"
+      ]
+    },
     {
       "name": "craft-readme",
       "source": "./plugins/craft-readme",

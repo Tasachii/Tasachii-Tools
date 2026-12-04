@@ -42,6 +42,8 @@ def check(root="."):
     mkt = _load_json(os.path.join(root, ".claude-plugin/marketplace.json"))
     for p in mkt["plugins"]:
         name, src = p["name"], p["source"]
+        if src == "./":
+            continue  # the bundle is the repository root; sync-manifests.py checks it
         pdir = os.path.join(root, src)
         pj_path = os.path.join(pdir, ".claude-plugin/plugin.json")
         if not os.path.isdir(pdir):
