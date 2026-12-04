@@ -10,7 +10,7 @@
   "license": "MIT",
   "interface": {
     "displayName": "craft-mind",
-    "shortDescription": "Four thinking-partner skills for plans, decisions, goals, and learning: grill-me stress-tests a plan",
+    "shortDescription": "Four thinking-partner skills for plans, decisions, goals, and learning",
     "longDescription": "Four thinking-partner skills for plans, decisions, goals, and learning: grill-me stress-tests a plan (steelman first, then attack, kill criteria last), decide runs a weighted decision matrix with a decision journal, roadmap breaks a big goal into a week-by-week plan with measurable checkpoints, and sensei tutors any topic example-first with Feynman checks and quizzes.",
     "developerName": "Phasathat Jaruchitsophon",
     "category": "Productivity",

@@ -34,8 +34,8 @@ python3 -m unittest discover -s tests  # inject each fault class, assert the gua
 reference, a cwd-relative script path, a broken link or anchor, a trigger collision, a schema
 violation, a `${CLAUDE_PLUGIN_ROOT}` reference with no fallback, an edited host block, a body or
 description past a host's limit) it injects that fault into a throwaway copy and asserts the guard
-fails. Add a guard? Add its fault-injection case in the same
-file, or it doesn't count.
+fails. `tests/test_portable.py` does the same for the manifest generator and `tests/test_install.py`
+for the installer. Add a guard? Add its fault-injection case, or it doesn't count.
 
 ## Cross-tool portability
 

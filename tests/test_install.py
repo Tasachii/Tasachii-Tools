@@ -235,6 +235,7 @@ class InstallerCase(unittest.TestCase):
     def test_antigravity_local_installs_each_plugin_directory_as_one_argument(self):
         self.add_host("agy")
         self.add_catalog_version("alpha", "1.0.0")
+        self.add_catalog_version("beta", "1.0.0")
         result = self.run_installer("--tool", "antigravity", "--local", STUB_INSTALLED="alpha@1.0.0")
         self.assertEqual(result.returncode, 0, result.stderr)
         # A checkout is always reinstalled, even at an unchanged version.
@@ -266,15 +267,51 @@ class InstallerCase(unittest.TestCase):
 
     def test_antigravity_rejects_an_unusable_source_before_any_cli_call(self):
         self.add_host("agy")
-        for source in ("https://github.com/owner/repo.git", "owner/repo/extra", "just-a-word"):
+        for source in (
+            "https://github.com/owner/repo.git",
+            "owner/repo/extra",
+            "just-a-word",
+            "owner/repo.git",
+            "owner/repo#dev",
+            "owner/*",
+            "~me/repo",
+            str(self.temp),  # an existing directory that holds no plugins
+        ):
             with self.subTest(source=source):
                 result = self.run_installer("--tool", "antigravity", "--source", source)
                 self.assertEqual(result.returncode, 2)
                 self.assertIn("Antigravity needs --source owner/repo", result.stderr)
         self.assertEqual(self.calls(), [])
 
+    def test_antigravity_checkout_missing_a_plugin_folder_is_rejected_up_front(self):
+        self.add_host("agy")
+        self.add_catalog_version("alpha", "1.0.0")  # the catalog also lists beta
+        result = self.run_installer("--tool", "antigravity", "--local")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("every plugins/<name> folder", result.stderr)
+        self.assertEqual(self.calls(), [])
+
+    def test_a_relative_owner_repo_is_never_mistaken_for_a_local_folder(self):
+        self.add_host("agy")
+        (self.repo / "owner" / "repo").mkdir(parents=True)  # same spelling exists under the cwd
+        result = self.run_installer("--tool", "antigravity", "--source", "owner/repo")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(
+            ["agy", "plugin", "install", "https://github.com/owner/repo/tree/main/plugins/alpha"], self.calls()
+        )
+
+    def test_all_rejects_a_bad_antigravity_source_before_changing_any_host(self):
+        for host in ("claude", "codex", "agy"):
+            self.add_host(host)
+        result = self.run_installer("--tool", "all", "--source", "https://github.com/owner/repo.git")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("Antigravity needs --source owner/repo", result.stderr)
+        self.assertEqual(self.calls(), [])
+
     def test_antigravity_install_failure_propagates_and_stops(self):
         self.add_host("agy")
+        self.add_catalog_version("alpha", "1.0.0")
+        self.add_catalog_version("beta", "1.0.0")
         result = self.run_installer(
             "--tool", "antigravity", "--local", STUB_FAIL_MATCH="plugins/alpha", STUB_ERROR="copy failed"
         )

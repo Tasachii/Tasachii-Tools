@@ -12,7 +12,7 @@ Run this lens especially for career/job-outcome courses. It reliably surfaces ga
 ## Review rules kept from the main file
 
 - **Authoring and review are separate passes.** Use a fresh subagent when the host provides one; otherwise run a clearly labelled second-pass review yourself and disclose that it was not independent. This catches real bugs such as a testing chapter using `toBeInTheDocument()` without installing `@testing-library/jest-dom`, or a TS chapter claiming "all valid JS is valid TS" after enabling `strict`.
-**Use as many lenses as the course's stakes warrant** — for a job-outcome course, run all four (learner → teacher → senior → lead), scored separately. Use separate fresh reviewers only when the host supports them; otherwise disclose the shared-review context. The learner lens weights what the buyer feels; the lead lens weights whether the outcome is real.
+- **Use as many lenses as the course's stakes warrant** — for a job-outcome course, run all four (learner → teacher → senior → lead), scored separately. Use separate fresh reviewers only when the host supports them; otherwise disclose the shared-review context. The learner lens weights what the buyer feels; the lead lens weights whether the outcome is real.
 
 ## Appendix C — The review checklist (run every course through this)
 

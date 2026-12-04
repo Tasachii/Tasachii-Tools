@@ -1,6 +1,6 @@
 {
   "name": "craft-teach",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Turn a topic into one self-contained, interactive HTML course that takes a total beginner from zero to job-ready — a researched skill tree, runnable in-page sandboxes, missions and quizzes, then an independent four-lens review (learner · teacher · adversary · hiring lead) before it ships as a single offline file.",
   "author": {
     "name": "Phasathat Jaruchitsophon"
@@ -10,7 +10,7 @@
   "license": "MIT",
   "interface": {
     "displayName": "craft-teach",
-    "shortDescription": "Turn a topic into one self-contained, interactive HTML course that takes a total beginner from zero ",
+    "shortDescription": "Turn a topic into one self-contained, interactive HTML course that takes a total beginner from zero",
     "longDescription": "Turn a topic into one self-contained, interactive HTML course that takes a total beginner from zero to job-ready — a researched skill tree, runnable in-page sandboxes, missions and quizzes, then an independent four-lens review (learner · teacher · adversary · hiring lead) before it ships as a single offline file.",
     "developerName": "Phasathat Jaruchitsophon",
     "category": "Productivity",

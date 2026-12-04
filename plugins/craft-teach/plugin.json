@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "craft-teach",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Turn a topic into one self-contained, interactive HTML course that takes a total beginner from zero to job-ready — a researched skill tree, runnable in-page sandboxes, missions and quizzes, then an independent four-lens review (learner · teacher · adversary · hiring lead) before it ships as a single offline file.",
   "author": {
     "name": "Phasathat Jaruchitsophon"

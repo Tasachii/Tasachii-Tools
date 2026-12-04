@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "craft-readme",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Create, rewrite, or update project READMEs in a calm, precise, fact-only house style — English prose, native UI strings preserved, table-heavy, and never invented facts.",
   "author": {
     "name": "Phasathat Jaruchitsophon"

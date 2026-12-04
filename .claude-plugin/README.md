@@ -1,7 +1,7 @@
 # Tasachii-Tools — install guide
 
 Claude Code installation guide for the Tasachii-Tools shared skill collection.
-For Antigravity, Codex, Grok, and ChatGPT, see [Hosts](../README.md#hosts).
+For Antigravity, Codex, Grok, and ChatGPT, see [Install](../README.md#install).
 
 ## Add the marketplace
 
@@ -47,7 +47,7 @@ The skill files are shared; each host reads them through its own manifest.
 
 From a checkout, `bash scripts/install.sh` installs every plugin into each CLI it finds
 (`--tool claude`, `codex`, or `antigravity` picks one; `--local` uses unpublished changes).
-See [Hosts](../README.md#hosts) and [Platform compatibility](../docs/compatibility.md).
+See [Install](../README.md#install) and [Platform compatibility](../docs/compatibility.md).
 
 ## Plugins
 

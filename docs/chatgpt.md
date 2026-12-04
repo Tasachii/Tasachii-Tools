@@ -11,7 +11,7 @@ and the shared plugin directory for distribution. Install through the plugin int
 to your account, then start a new conversation and select the enabled skill. This repository
 change does not publish a listing or grant workspace permissions.
 
-See [OpenAI's plugin packaging and installation guidance](https://developers.openai.com/es-419/docs/build-plugins).
+See [OpenAI's plugin documentation](https://learn.chatgpt.com/docs/plugins).
 If you do not have a plugin installation surface, use the upload workflow below.
 
 ## Upload a self-contained guide
@@ -61,7 +61,7 @@ account. Projects combine uploaded context with project-specific instructions; s
 | Writing, planning, decisions, tutoring, exam prep | Work from the supplied material and return a draft, plan, lesson, or practice questions. | Current facts still need browsing or supplied sources. |
 | README, feature/API/schema design, code review | Review uploaded code and propose concrete changes. | Editing your checkout and running its checks need a connected execution environment. |
 | HTML pages, slides, courses | Generate code or an attachment when file creation is available. | Browser screenshots, overflow checks, and working sandboxes must actually be executed before being called verified. |
-| SQL, pipelines, ML | Inspect provided code, data samples, plans, and logs. | Real query execution, benchmarks, training, and deployment require the corresponding tools and access. |
+| SQL and pipelines | Inspect provided code, data samples, plans, and logs. | Real query execution, benchmarks, and deployment require the corresponding tools and access. |
 | `craft-caffe` | Explain local macOS commands. | Keeping your Mac awake requires a shell on that Mac; a hosted sandbox cannot do it. |
 
 An uploaded script is reference text, not an installed tool. A local path or `localhost` in a

@@ -63,7 +63,7 @@ workflow identify those sections, not files already present in ChatGPT's environ
   Do not claim to save to a local path, open an app, send email, or persist memory unless
   an available tool actually did it. Return a progress note the user can save when needed.
 - For craft-caffe, only explain local macOS commands: running caffeinate in ChatGPT cannot
-  keep the user's Mac awake. For browser/SQL/ML checks, report the actual execution limits.
+  keep the user's Mac awake. For browser/SQL checks, report the actual execution limits.
 - Example documents and embedded scripts are reference material, not evidence that their
   commands have run or their example facts apply to the user's project.
 

@@ -129,6 +129,45 @@ class ManifestTests(unittest.TestCase):
             path.write_text(json.dumps(source))
             self.assertTrue(any('missing' in e and 'keywords' in e for e in MANIFESTS.check(tmp)))
 
+    def test_every_source_manifest_rule_is_enforced(self):
+        def broken(mutate):
+            with tempfile.TemporaryDirectory() as tmp:
+                tmp = self._copy(tmp)
+                path = tmp / 'plugins/craft-readme/.claude-plugin/plugin.json'
+                source = json.loads(path.read_text())
+                mutate(source)
+                path.write_text(json.dumps(source))
+                return MANIFESTS.check(tmp)
+
+        cases = {
+            'name mismatch': lambda s: s.__setitem__('name', 'craft-other'),
+            'author without a name': lambda s: s.__setitem__('author', {'email': 'a@example.com'}),
+            'author with an unknown key': lambda s: s['author'].__setitem__('handle', 'x'),
+            'empty keywords': lambda s: s.__setitem__('keywords', []),
+            'non-string keyword': lambda s: s.__setitem__('keywords', ['ok', 3]),
+            'http homepage': lambda s: s.__setitem__('homepage', 'http://example.com'),
+            'non-https repository': lambda s: s.__setitem__('repository', 'git@github.com:x/y.git'),
+            'non-string description': lambda s: s.__setitem__('description', 7),
+            'empty version': lambda s: s.__setitem__('version', ''),
+        }
+        for label, mutate in cases.items():
+            with self.subTest(case=label):
+                errors = broken(mutate)
+                self.assertTrue(errors and all('Cannot generate' in e for e in errors), errors)
+
+    def test_plugin_names_allow_only_lowercase_digits_and_single_hyphens(self):
+        for good in ('craft-readme', 'a1', 'x-2-y'):
+            self.assertTrue(MANIFESTS.NAME.match(good), good)
+        for bad in ('craft.x', 'Craft', 'a--b', '-a', 'a-', 'a_b', ''):
+            self.assertFalse(MANIFESTS.NAME.match(bad), bad)
+
+    def test_short_description_ends_on_a_whole_word(self):
+        text = 'word ' * 40
+        short = MANIFESTS._short(text)
+        self.assertLessEqual(len(short), 100)
+        self.assertTrue(short.endswith('word'))
+        self.assertEqual(MANIFESTS._short('Brief — and the rest'), 'Brief')
+
     def test_generated_manifest_of_a_removed_plugin_is_flagged(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = self._copy(tmp)

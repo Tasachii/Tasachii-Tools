@@ -11,36 +11,66 @@ the host provider's permissions and data policies.
 
 ## Contents
 
-- [Quick start](#quick-start)
+- [Install](#install)
 - [Plugins](#plugins)
 - [What to ask](#what-to-ask)
-- [Hosts](#hosts)
 - [Repository layout](#repository-layout) · [Design decisions](#design-decisions)
 - [Testing](#testing) · [Versioning](#versioning)
 - [Contributing](#contributing) · [License](#license)
 
-## Quick start
+## Install
+
+One short section per host. Every host reads the same skills.
 
 ### Claude Code
 
-Inside Claude Code:
-
 ```text
 /plugin marketplace add Tasachii/Tasachii-Tools
-/plugin install craft-readme@tasachii-tools
-/craft-readme:craft-readme
 ```
 
-### Antigravity
+Then choose plugins in the `/plugin` menu, or run `/plugin install craft-readme@tasachii-tools`.
+Call a skill as `/craft-readme:craft-readme` or `/craft-mind:decide`.
 
-From a terminal with the `agy` CLI:
+### Antigravity
 
 ```bash
 agy plugin install https://github.com/Tasachii/Tasachii-Tools/tree/main/plugins/craft-readme
 ```
 
-The skill is available on the agent's next turn. Ask for it by name:
-**"Use craft-readme to update my README."**
+One command per plugin — change the folder name at the end. Start a new conversation, then ask
+for the skill by name: **"Use craft-readme to update my README."**
+
+### Codex
+
+```bash
+codex plugin marketplace add Tasachii/Tasachii-Tools
+codex plugin add craft-readme@tasachii-tools
+```
+
+Start a new session and pick the skill with `$`.
+
+### Grok
+
+```bash
+grok plugin marketplace add Tasachii/Tasachii-Tools
+grok plugin install craft-readme
+```
+
+These two commands were not run here: the `grok` CLI was not installed. They follow xAI's
+documentation, which says Grok reads Claude Code marketplaces and skills with no extra setup.
+`grok inspect` lists what a session loaded.
+
+### ChatGPT
+
+```bash
+git clone https://github.com/Tasachii/Tasachii-Tools.git
+cd Tasachii-Tools
+python3 scripts/export-chatgpt.py --skill craft-readme
+```
+
+Attach `dist/chatgpt/craft-readme.md` to a conversation and say **"Use the attached craft-readme
+guide."** A guide holds the skill and its references as text; attaching it does not install tools
+or register commands. See [ChatGPT setup](docs/chatgpt.md).
 
 ### Every plugin at once
 
@@ -50,15 +80,32 @@ cd Tasachii-Tools
 bash scripts/install.sh
 ```
 
-The installer detects `claude`, `codex`, and `agy` on `PATH` and installs all nine plugins into
-each one it finds. It needs Bash and `python3`. Codex, Grok, and ChatGPT are covered under
-[Hosts](#hosts).
+`scripts/install.sh` installs every plugin in the catalog into each CLI it finds. It needs Bash
+and `python3`, skips only entries a CLI's own JSON listing confirms, and exits non-zero on a real
+error.
+
+| Flag | Effect |
+| --- | --- |
+| `--tool auto` | Default. Every CLI found on `PATH`: `claude`, `codex`, `agy`. |
+| `--tool claude` · `codex` · `antigravity` | One host. The CLI must be installed. |
+| `--tool both` · `all` | Claude Code and Codex; `all` adds Antigravity. Every CLI is checked before any host changes. |
+| `--local` | Install from this checkout — use it for unpublished changes. |
+| `--source owner/repo` | Install from another GitHub repository, from its `main` branch. |
+
+Antigravity has no command for adding a third-party marketplace, so the installer passes it one
+plugin folder at a time. From a checkout it always reinstalls; from GitHub it skips a plugin
+already installed at the checkout's version.
+
+Checked on 2026-12-04: Claude Code 2.1.336, Antigravity (`agy` 1.5.24), and Codex CLI 0.172.0 each
+installed plugins from this catalog. Grok was not run.
+[Platform compatibility](docs/compatibility.md) records each host's manifest, limits, and sources;
+the Claude Code [install guide](.claude-plugin/README.md) lists every install command.
 
 ## Plugins
 
 | Plugin | Version | Skills | What it does |
 | --- | --- | --- | --- |
-| `craft-readme` | 0.4.1 | `craft-readme` | Writes and rewrites project READMEs in a fact-only house style. Reads the real code or asks — never invents facts. |
+| `craft-readme` | 0.4.2 | `craft-readme` | Writes and rewrites project READMEs in a fact-only house style. Reads the real code or asks — never invents facts. |
 | `craft-caffe` | 0.2.1 | `craft-caffe` | Keeps the Mac awake for long jobs — a thin `caffeinate` wrapper with on / off / status. macOS only. |
 | `craft-qa` | 0.1.2 | `craft-qa` | Smoke-tests a project, scores it from four angles (CTO · tech lead · UX/UI · QA), and lists every fixable flaw. Asks before fixing. |
 | `craft-slides` | 0.1.4 | `craft-slides` | Builds a self-contained HTML slide deck from real content — Thai/English aware, with presenter notes and a 1920×1080 overflow and overlap self-check. |
@@ -66,12 +113,12 @@ each one it finds. It needs Bash and `python3`. Codex, Grok, and ChatGPT are cov
 | `craft-mind` | 0.1.1 | `grill-me` · `decide` · `roadmap` · `sensei` | Thinking partners: stress-test a plan, run a weighted decision matrix, break a goal into a week-by-week plan, tutor a topic example-first. Thai-first skill bodies. |
 | `craft-data` | 0.1.1 | `pipeline-review` · `sql-surgeon` · `data-contract` · `de-interview` | Data engineering: audit pipelines for silent failures, tune SQL from real `EXPLAIN` plans, draft enforceable data contracts, run scored mock interviews. Thai-first skill bodies. |
 | `craft-stack` | 0.1.1 | `feature-spec` · `api-design` · `db-schema` | Full-stack design: a one-page feature spec before code, consistent endpoints, schemas with safe migrations. Thai-first skill bodies. |
-| `craft-teach` | 0.1.1 | `craft-teach` | Builds a zero → job-ready interactive HTML course on any topic — runnable sandboxes, missions, quizzes, and a four-lens review, shipped as one offline file. |
+| `craft-teach` | 0.1.2 | `craft-teach` | Builds a zero → job-ready interactive HTML course on any topic — runnable sandboxes, missions, quizzes, and a four-lens review, shipped as one offline file. |
 
 ## What to ask
 
 The phrases below are intent hints that each skill's description matches; they are not registered
-slash commands. For exact routing use the host's own selector — see [Hosts](#hosts).
+slash commands. For exact routing use the host's own selector — see [Install](#install).
 
 | Skill | Example request | What happens |
 | --- | --- | --- |
@@ -97,54 +144,6 @@ slash commands. For exact routing use the host's own selector — see [Hosts](#h
 Each skill works only from sources the host can reach. `craft-caffe` needs a shell on the Mac
 being kept awake; browser QA and query execution need the matching tools. Without them a skill
 returns a draft or review and labels the checks **not run**.
-
-## Hosts
-
-| Host | Install | Use a skill | Checked |
-| --- | --- | --- | --- |
-| Claude Code | `/plugin marketplace add Tasachii/Tasachii-Tools`, then `/plugin install <plugin>@tasachii-tools` | `/craft-mind:decide` | `claude plugin validate` |
-| Antigravity | `agy plugin install <plugin folder or GitHub folder URL>` | Ask for the skill by name | `agy plugin validate --strict` and a real install |
-| Codex | `codex plugin marketplace add Tasachii/Tasachii-Tools`, then `codex plugin add <plugin>@tasachii-tools` | Pick the skill with `$` | On Codex CLI 0.155.1 |
-| Grok | `grok plugin marketplace add`, then `grok plugin install` | `/<skill-name>` | Not run — from xAI's documentation |
-| ChatGPT | `python3 scripts/export-chatgpt.py --skill <skill>`, then attach the file | "Use the attached guide…" | Exporter tests |
-
-[Platform compatibility](docs/compatibility.md) records each host's manifest, limits, and sources.
-The Claude Code [install guide](.claude-plugin/README.md) lists every install command.
-
-### Installer
-
-`scripts/install.sh` installs every plugin in the catalog. It skips only entries a CLI's own JSON
-listing confirms, and exits non-zero on a real error.
-
-| Flag | Effect |
-| --- | --- |
-| `--tool auto` | Default. Every CLI found on `PATH`: `claude`, `codex`, `agy`. |
-| `--tool claude` · `codex` · `antigravity` | One host. The CLI must be installed. |
-| `--tool both` · `all` | Claude Code and Codex; `all` adds Antigravity. Every CLI is checked before any host changes. |
-| `--local` | Install from this checkout — use it for unpublished changes. |
-| `--source owner/repo` | Install from another GitHub repository. |
-
-Antigravity has no command for adding a third-party marketplace, so the installer passes it one
-plugin folder at a time. From a checkout it always reinstalls; from GitHub it skips a plugin
-already installed at the checkout's version.
-
-### Codex
-
-Codex reads its own generated catalog, `.agents/plugins/marketplace.json`, and each plugin's
-`.codex-plugin/plugin.json`. Start a new session after installing, then select the skill in the
-picker and describe the task.
-
-### Grok
-
-xAI documents that Grok reads Claude Code marketplaces, plugins, and skills with no extra setup.
-The `grok` CLI was not installed when this was written, so the commands in the table are
-untested here; `grok inspect` shows what a session actually loaded.
-
-### ChatGPT
-
-`scripts/export-chatgpt.py` writes one self-contained guide per skill to `dist/chatgpt/`, with
-the skill's references and scripts included as text. Attaching a guide does not install tools or
-register commands. See [ChatGPT setup](docs/chatgpt.md).
 
 ## Repository layout
 
@@ -218,7 +217,7 @@ npm run test:page-check
 ## Versioning
 
 Each plugin is versioned independently in its own `plugin.json` — the number in the Plugins table.
-The marketplace's `metadata.version` (currently `0.14.0`) is the **repo release** version: it
+The marketplace's `metadata.version` (currently `0.14.1`) is the **repo release** version: it
 bumps on each published release, while plugin versions move on their own.
 
 CI enforces this. `manifest-check` lints the scripts, runs `check-all.py`, and runs the `tests/`

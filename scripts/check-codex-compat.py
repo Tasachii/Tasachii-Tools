@@ -22,12 +22,13 @@ import re
 import sys
 
 ROOT_TOKEN = re.compile(r"\$\{CLAUDE_PLUGIN_ROOT\}")
-# A fallback counts only when it names the variable and says what to do when it is missing. Generic
-# "resolve files relative to this skill" guidance is not enough: every skill carries that sentence in
-# its host block, so accepting it would let any unguarded `${CLAUDE_PLUGIN_ROOT}` command pass.
+# A fallback counts only when it says the variable itself is unset — "`${CLAUDE_PLUGIN_ROOT}` is
+# unset", "`CLAUDE_PLUGIN_ROOT` is unavailable". Generic "resolve files relative to this skill"
+# guidance is not enough (every skill carries that sentence in its host block), and neither is an
+# unrelated "missing" or "unavailable" that merely sits near the variable. The check is per file:
+# one such sentence covers every use in that file, so keep it beside the command.
 FALLBACK = re.compile(
-    r"CLAUDE_PLUGIN_ROOT[^\n]{0,120}(unset|unavailable|not set|isn't set|is not set|missing)"
-    r"|(unset|unavailable|not set|missing)[^\n]{0,120}CLAUDE_PLUGIN_ROOT",
+    r"CLAUDE_PLUGIN_ROOT\W{0,4}\s+(?:is\s+(?:unset|unavailable|not\s+set)|isn't\s+set)",
     re.IGNORECASE,
 )
 # Tools that exist only inside the Claude Code host. `chrome-devtools` is deliberately absent — it
@@ -52,6 +53,12 @@ def _skill_files(root):
             sp = os.path.join(skills, sk, "SKILL.md")
             if os.path.exists(sp):
                 yield sk, sp
+            # Reference files are loaded on demand and run the same commands.
+            refs = os.path.join(skills, sk, "references")
+            if os.path.isdir(refs):
+                for ref in sorted(os.listdir(refs)):
+                    if ref.endswith(".md"):
+                        yield sk, os.path.join(refs, ref)
 
 
 def check(root="."):

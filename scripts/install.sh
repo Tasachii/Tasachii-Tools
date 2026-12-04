@@ -7,7 +7,8 @@
 #   scripts/install.sh --local               # use this checkout as the source
 #   scripts/install.sh --source owner/repo   # use another marketplace source
 #
-# `both` is Claude Code + Codex; `all` adds Antigravity. Antigravity is driven through its `agy` CLI.
+# `both` is Claude Code + Codex; `all` adds Antigravity. Antigravity is driven through its `agy` CLI
+# and takes a local checkout (a path) or a GitHub owner/repo, installed from its main branch.
 set -euo pipefail
 
 MARKETPLACE="tasachii-tools"
@@ -18,7 +19,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MANIFEST="$REPO_ROOT/.claude-plugin/marketplace.json"
 
 usage() {
-  sed -n '2,10p' "${BASH_SOURCE[0]}"
+  sed -n '2,11p' "${BASH_SOURCE[0]}"
 }
 
 die() {
@@ -177,19 +178,36 @@ EOF
 
 # Antigravity has no command for adding a third-party marketplace, so each plugin is installed
 # directly: from a local checkout, or from the plugin's folder in a GitHub repository.
-antigravity_source_ok() {
-  [ -d "$SOURCE" ] && return 0
+# A source that starts like a path is a checkout; anything else must be exactly owner/repo.
+antigravity_source_is_local() {
   case "$SOURCE" in
-    */*/*|*" "*|*:*|/*|.*) return 1 ;;
-    ?*/?*) return 0 ;;
+    /*|./*|../*|.|..) return 0 ;;
   esac
   return 1
 }
 
-# Reject an unusable source before the first install, so a bad value cannot leave a half-install.
+antigravity_source_ok() {
+  local name
+  if antigravity_source_is_local; then
+    # Every catalogued plugin must be there, so a missing folder cannot stop the run halfway.
+    while IFS= read -r name; do
+      [ -n "$name" ] || continue
+      [ -d "$SOURCE/plugins/$name" ] || return 1
+    done <<EOF
+$plugin_names
+EOF
+    return 0
+  fi
+  case "$SOURCE" in
+    *.git) return 1 ;;
+  esac
+  [[ "$SOURCE" =~ ^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+$ ]]
+}
+
+# Reject an unusable source before any host is changed, so a bad value cannot leave a half-install.
 check_antigravity_source() {
   antigravity_source_ok ||
-    die "Antigravity needs --source owner/repo (GitHub) or a local checkout (--local); got: $SOURCE"
+    die "Antigravity needs --source owner/repo (GitHub) or a checkout holding every plugins/<name> folder (--local); got: $SOURCE"
 }
 
 # The version this checkout declares for a plugin, or nothing when the checkout does not hold it.
@@ -232,7 +250,7 @@ for row in rows:
 
   while IFS= read -r name; do
     [ -n "$name" ] || continue
-    if [ -d "$SOURCE" ]; then
+    if antigravity_source_is_local; then
       # A checkout may hold unreleased edits under an unchanged version, so always reinstall;
       # Antigravity swaps the new copy in whole.
       target="$SOURCE/plugins/$name"
@@ -273,6 +291,7 @@ case "$TOOL" in
     install_into codex add
     ;;
   all)
+    # Every binary and the Antigravity source are checked before the first host changes.
     require_binary claude
     require_binary codex
     require_binary agy
@@ -295,7 +314,7 @@ case "$TOOL" in
       if antigravity_source_ok; then
         install_into_antigravity
       else
-        echo "· agy: skipped — Antigravity needs --source owner/repo or --local (got: $SOURCE)"
+        echo "· agy: skipped — Antigravity needs --source owner/repo or a complete checkout (got: $SOURCE)"
       fi
       found=1
     fi

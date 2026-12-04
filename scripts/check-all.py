@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run every marketplace guard in one shot: `python3 scripts/check-all.py`.
 
-Loads each `check-*.py` guard, runs its `check(root)`, and reports a per-guard PASS/FAIL summary.
+Loads each guard (the `check-*.py` scripts and `sync-manifests.py`), runs its `check(root)`, and reports a per-guard PASS/FAIL summary.
 Exits non-zero if any guard reports an error. Trigger advisories (over-broad bare words) are printed
 but never fail the run. This is the single local gate mirrored by CI.
 """

@@ -5,9 +5,9 @@ manifest; no skill is duplicated or rewritten per host.
 
 | Host | What it reads | Install | Explicit use | Checked here |
 | --- | --- | --- | --- | --- |
-| Claude Code | `.claude-plugin/marketplace.json` and `plugins/<plugin>/.claude-plugin/plugin.json` | `/plugin marketplace add Tasachii/Tasachii-Tools`, then `/plugin install <plugin>@tasachii-tools` | `/craft-readme:craft-readme`, `/craft-mind:decide` | `claude plugin validate`, Claude Code 2.1.336, 2026-12-04 |
+| Claude Code | `.claude-plugin/marketplace.json` and `plugins/<plugin>/.claude-plugin/plugin.json` | `/plugin marketplace add Tasachii/Tasachii-Tools`, then `/plugin install <plugin>@tasachii-tools` | `/craft-readme:craft-readme`, `/craft-mind:decide` | `claude plugin validate` and a real install, Claude Code 2.1.336, 2026-12-04 |
 | Antigravity | `plugins/<plugin>/plugin.json` | `agy plugin install <plugin folder or GitHub folder URL>` | Ask for the skill by name, or let its description match | `agy plugin validate --strict` and a real install, `agy` 1.5.24, 2026-12-04 |
-| Codex | `.agents/plugins/marketplace.json` and `plugins/<plugin>/.codex-plugin/plugin.json` | `codex plugin marketplace add Tasachii/Tasachii-Tools`, then `codex plugin add <plugin>@tasachii-tools` | Select the skill from `$` / the skill picker | Codex CLI 0.155.1, 2026-09-20 |
+| Codex | `.agents/plugins/marketplace.json` and `plugins/<plugin>/.codex-plugin/plugin.json` | `codex plugin marketplace add Tasachii/Tasachii-Tools`, then `codex plugin add <plugin>@tasachii-tools` | Select the skill from `$` / the skill picker | A real install, Codex CLI 0.172.0, 2026-12-04 |
 | Grok | The Claude Code catalog and manifests | `grok plugin marketplace add`, then `grok plugin install` | `/<skill-name>` | Not run — taken from xAI's documentation |
 | ChatGPT | Generated `dist/chatgpt/<skill>.md` | Attach the file | "Use the attached `<skill>` guide for…" | Exporter tests only |
 
@@ -88,7 +88,7 @@ characters, digits, and hyphens. `check-hosts.py` keeps descriptions well under 
 ## Runtime rules
 
 Every skill carries the same `## Host compatibility` block, kept identical by
-`python3 scripts/check-hosts.py --write`:
+`python3 scripts/check-hosts.py --write`. The block and the skills follow these rules:
 
 - Resolve companion files relative to the loaded skill's directory. `${CLAUDE_PLUGIN_ROOT}` is a
   Claude Code convenience; a skill that uses it must say what to do when it is unset.
@@ -105,7 +105,7 @@ Every skill carries the same `## Host compatibility` block, kept identical by
 - [Claude Code plugins](https://code.claude.com/docs/en/plugins) — plugin layout and namespaced skills.
 - [Claude Code marketplaces](https://code.claude.com/docs/en/plugin-marketplaces) — catalogs and installation.
 - [Agent Plugins manifest schema](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json) — the portable `plugin.json`.
-- [OpenAI plugin creation](https://developers.openai.com/es-419/docs/build-plugins) — portable packages, compatibility manifests, and local development.
-- [OpenAI skills and plugins](https://developers.openai.com/es-419/docs/skills-and-plugins) — enabled-skill invocation and capabilities.
+- [OpenAI plugins](https://learn.chatgpt.com/docs/plugins) — plugin packages and installation.
+- [OpenAI skills](https://learn.chatgpt.com/docs/build-skills) — building and invoking skills.
 - [xAI skills, plugins, and marketplaces](https://docs.x.ai/build/features/skills-plugins-marketplaces.md) — Grok discovery paths and Claude Code compatibility.
 - [ChatGPT upload workflow](chatgpt.md) — using the guides without plugin installation.

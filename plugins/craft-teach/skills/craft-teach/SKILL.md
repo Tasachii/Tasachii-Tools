@@ -220,7 +220,7 @@ Apply fixes by script: back up, assert each replacement's exact count, abort wit
 **Steps**
 1. Save the single HTML file to the user's chosen location when filesystem access exists; otherwise return it as an exportable artifact. Open it only when a browser tool is available.
 2. Keep or export the build sources plus the `assemble` and `validate` scripts — future extensions inject into the shipped file; a lost build script means a fragile rebuild.
-3. **Record extension notes** in available project memory or a companion file: artifact location/name, structure/chapter map, projects, how to extend it (inject, don't rebuild), known residual warts, and stats. If neither is available, include these notes in the hand-off.
+3. **Record extension notes** in available project memory or a companion file: artifact location/name, structure/chapter map, projects, how to extend it (inject, don't rebuild), known residual warts, and stats. Convert relative dates to absolute. If neither is available, include these notes in the hand-off.
 4. Tell the user, honestly: what they can do now, the one determinant that's on them (they must *build*, not read), and any residual gaps you chose not to close yet.
 
 **Read** `references/field-notes.md` before delivering.
@@ -231,15 +231,15 @@ Apply fixes by script: back up, assert each replacement's exact count, abort wit
 
 ## Reference index
 
-Appendices moved verbatim from this file. Open one only when its condition applies.
+The appendices live in these files. Open one only when its condition applies.
 
 | Appendices | File | Read when |
 |---|---|---|
 | A component template · D SVG diagrams · E ทับศัพท์ · seams | `references/chapter-authoring.md` | Before the first chapter (Phase 3) |
 | F Relational · G Console-Steel · sidebar spec | `references/house-templates.md` | Choosing the look (Phase 2) |
-| sandbox spec · J sandboxes without a heavy runtime | `references/runnable-sandboxes.md` | Building or proving sandboxes (Phases 2, 4) |
+| sandbox spec · J sandboxes without a heavy runtime | `references/runnable-sandboxes.md` | Building or proving sandboxes (Phase 2) |
 | B, I field notes | `references/field-notes.md` | Before assembly and shipping (Phases 4, 7) |
 | injection · H module seams · K renumbering · M reordering | `references/big-course-assembly.md` | Modules, injection, renumber/reorder (Phases 4, 6) |
-| Lens D · C checklist · anti-patterns · review v2 | `references/review-lenses-and-checklist.md` | Before every review (Phases 5, 6) |
+| Lens D · C checklist · anti-patterns · review v2 | `references/review-lenses-and-checklist.md` | Before every review (Phase 5) |
 | N 0 → junior order · L 400+ lesson path | `references/job-course-scope.md` | Job-outcome course (Phases 1, 6) |
 | O exam prep, bilingual, many authors | `references/exam-prep-and-bilingual.md` | Exam or bilingual course (Phase 0); many authors (Phase 3) |

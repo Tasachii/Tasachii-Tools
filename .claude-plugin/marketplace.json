@@ -4,8 +4,8 @@
     "name": "Phasathat Jaruchitsophon"
   },
   "metadata": {
-    "description": "Reusable skills for Claude Code, Codex, and ChatGPT — shared workflows, native plugin metadata, and uploadable ChatGPT guides.",
-    "version": "0.14.0"
+    "description": "Reusable agent skills for Claude Code, Antigravity, Codex, and Grok — one shared skills tree per plugin, with uploadable ChatGPT guides.",
+    "version": "0.14.1"
   },
   "plugins": [
     {

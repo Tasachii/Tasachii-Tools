@@ -10,7 +10,7 @@
   "license": "MIT",
   "interface": {
     "displayName": "craft-stack",
-    "shortDescription": "Full-stack design bench in three skills: feature-spec turns a feature idea into a one-page spec (non",
+    "shortDescription": "Full-stack design bench in three skills",
     "longDescription": "Full-stack design bench in three skills: feature-spec turns a feature idea into a one-page spec (non-goals, edge-case table, API contract, test list) before any code is written, api-design designs or reviews endpoints for consistency with the codebase's real conventions, and db-schema designs schemas from real query patterns and plans expand-contract migrations that don't break production.",
     "developerName": "Phasathat Jaruchitsophon",
     "category": "Productivity",

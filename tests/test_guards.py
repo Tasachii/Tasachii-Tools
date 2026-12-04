@@ -269,6 +269,21 @@ class TestCodexCompat(FaultCase):
                           + "\nRun `${CLAUDE_PLUGIN_ROOT}/skills/craft-qa/scripts/x.mjs`.\n"),
                           contains="fallback")
 
+    def test_unrelated_wording_near_the_variable_is_not_a_fallback(self):
+        for sentence in ("it reports missing files.", "it fails when the page is unavailable."):
+            with self.subTest(sentence=sentence):
+                self.assertCaught("codex-compat", lambda t, sentence=sentence: _write(
+                    _skill(t, "craft-qa"), _read(_skill(t, "craft-qa"))
+                    + f"\nRun `${{CLAUDE_PLUGIN_ROOT}}/skills/craft-qa/scripts/x.mjs`; {sentence}\n"),
+                    contains="fallback")
+
+    def test_reference_files_are_checked_too(self):
+        def inject(t):
+            refs = os.path.join(os.path.dirname(_skill(t, "craft-qa")), "references")
+            os.makedirs(refs, exist_ok=True)
+            _write(os.path.join(refs, "extra.md"), "Run `${CLAUDE_PLUGIN_ROOT}/skills/craft-qa/x.mjs`.\n")
+        self.assertCaught("codex-compat", inject, contains="extra.md")
+
     def test_plugin_root_with_fallback_is_allowed(self):
         # The same reference passes once it spells out the unset-variable fallback.
         with tempfile.TemporaryDirectory() as tmp:
@@ -292,29 +307,111 @@ class TestHosts(FaultCase):
             _write(p, HOSTS.BLOCK.sub("", _read(p), count=1))
         self.assertCaught("hosts", inject, contains="no '## Host compatibility'")
 
-    def test_body_longer_than_antigravity_loads(self):
+    def test_duplicate_host_block(self):
         self.assertCaught("hosts", lambda t: _write(_skill(t, "craft-qa"),
-                          _read(_skill(t, "craft-qa")) + "\n" + "filler line\n" * 2200),
-                          contains="loads only the first 24000")
+                          _read(_skill(t, "craft-qa")) + "\n" + HOSTS.HOST_BLOCK),
+                          contains="more than one")
 
-    def test_description_longer_than_the_listing_margin(self):
+    def test_host_block_not_under_the_title(self):
+        def inject(t):
+            p = _skill(t, "craft-caffe")
+            _write(p, HOSTS.BLOCK.sub("", _read(p), count=1) + "\n" + HOSTS.HOST_BLOCK)
+        self.assertCaught("hosts", inject, contains="not directly under the title")
+
+    def test_body_limit_counts_bytes_not_characters(self):
+        # 6,000 Thai characters are 18,000 bytes: over the limit in bytes, far under in characters.
+        def inject(t):
+            p = _skill(t, "craft-qa")
+            _write(p, _read(p) + "\n" + "ก" * 6000 + "\n")
+            self.assertLess(len(_read(p)), HOSTS.BODY_MAX_BYTES)
+        self.assertCaught("hosts", inject, contains="loads only the first 24000")
+
+    def test_description_limit_counts_bytes_not_characters(self):
+        # 120 Thai characters add 360 bytes; the description stays under 700 characters.
         def inject(t):
             p = _skill(t, "craft-caffe")
             lines = _read(p).splitlines()
             for i, ln in enumerate(lines):
                 if ln.startswith("description:"):
-                    lines[i] = ln + " padding" * 40
+                    lines[i] = ln + " " + "ก" * 120
+                    self.assertLess(len(lines[i]), HOSTS.DESCRIPTION_MAX_BYTES)
                     break
             _write(p, "\n".join(lines) + "\n")
         self.assertCaught("hosts", inject, contains="keep it within 700")
 
-    def test_write_restores_an_edited_block(self):
+    def test_crlf_line_endings(self):
+        def inject(t):
+            p = _skill(t, "craft-caffe")
+            with open(p, "rb") as f:
+                data = f.read()
+            with open(p, "wb") as f:
+                f.write(data.replace(b"\n", b"\r\n"))
+        self.assertCaught("hosts", inject, contains="CRLF")
+
+    def test_description_is_read_the_way_yaml_reads_it(self):
+        read = HOSTS._description
+        self.assertEqual(read("name: x\ndescription: plain text\n"), "plain text")
+        # A quoted scalar continues on unindented lines until its closing quote.
+        self.assertEqual(read('name: x\ndescription: "first\nTrigger: second"\nlicense: MIT\n'),
+                         "first Trigger: second")
+        self.assertEqual(read("description: 'it''s\nstill going'\n"), "it''s still going")
+        # A block scalar is its indented lines, not the indicator.
+        self.assertEqual(read("description: >-\n  folded\n  text\nname: x\n"), "folded text")
+        # Neither a comment nor the next key is part of a plain description.
+        self.assertEqual(read("description: short\n# a long comment line\nname: x\n"), "short")
+        self.assertIsNone(read("name: x\n"))
+
+
+class TestHostsWrite(unittest.TestCase):
+    """`--write` must put back exactly the original file — nothing lost, nothing stranded."""
+
+    def assertRestored(self, damage, plugin="craft-qa"):
         with tempfile.TemporaryDirectory() as tmp:
             _fixture(tmp)
-            p = _skill(tmp, "craft-qa")
-            _edit(p, "- Do not claim independent or subagent review", "- Claim whatever review")
-            self.assertIn("plugins/craft-qa/skills/craft-qa/SKILL.md", HOSTS.write(tmp))
-            self.assertEqual([e for e in HOSTS.check(tmp) if "craft-qa/skills/craft-qa" in e], [])
+            p = _skill(tmp, plugin)
+            original = _read(p)
+            damaged = damage(original)
+            self.assertNotEqual(damaged, original, "the test did not change the file")
+            _write(p, damaged)
+            HOSTS.write(tmp)
+            self.assertEqual(_read(p), original)
+
+    def test_restores_an_edited_block(self):
+        self.assertRestored(lambda s: s.replace("- Do not claim independent", "- Claim independent", 1))
+
+    def test_inserts_a_missing_block(self):
+        self.assertRestored(lambda s: HOSTS.BLOCK.sub("", s, count=1))
+
+    def test_replaces_a_hand_wrapped_bullet_whole(self):
+        self.assertRestored(lambda s: s.replace(
+            "review unless the host actually ran it.", "review unless\n  the host actually ran it.", 1))
+
+    def test_replaces_a_block_whose_heading_has_trailing_spaces(self):
+        self.assertRestored(lambda s: s.replace("## Host compatibility\n", "## Host compatibility  \n", 1))
+
+    def test_collapses_duplicate_blocks(self):
+        self.assertRestored(lambda s: s + HOSTS.HOST_BLOCK)
+
+    def test_moves_a_misplaced_block_under_the_title(self):
+        self.assertRestored(lambda s: HOSTS.BLOCK.sub("", s, count=1) + HOSTS.HOST_BLOCK, plugin="craft-caffe")
+
+    def test_never_inserts_inside_a_code_fence(self):
+        body = "\nIntro line.\n\n```bash\n# install deps\nnpm ci\n```\n"
+        fixed = HOSTS._with_block(body)
+        self.assertTrue(fixed.lstrip("\n").startswith(HOSTS.HOST_BLOCK))
+        self.assertIn("```bash\n# install deps\nnpm ci\n```", fixed)
+
+    def test_leaves_crlf_files_alone(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _fixture(tmp)
+            p = _skill(tmp, "craft-caffe")
+            with open(p, "rb") as f:
+                data = f.read().replace(b"\n", b"\r\n")
+            with open(p, "wb") as f:
+                f.write(data)
+            HOSTS.write(tmp)
+            with open(p, "rb") as f:
+                self.assertEqual(f.read(), data)
 
 
 class TestShell(FaultCase):

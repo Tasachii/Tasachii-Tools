@@ -26,7 +26,8 @@ SCHEMA = 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json'
 PORTABLE_FIELDS = ('name', 'version', 'description', 'author', 'homepage', 'repository', 'license', 'keywords')
 REQUIRED_SOURCE_FIELDS = PORTABLE_FIELDS
 AUTHOR_FIELDS = {'name', 'email', 'url'}
-NAME = re.compile(r'^(?!.*(?:--|\.\.))[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$')
+# Stricter than the Agent Plugins pattern (which also allows dots): Grok accepts only these.
+NAME = re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
 
 
 def _validate_source(name, original):
@@ -36,7 +37,10 @@ def _validate_source(name, original):
     if original['name'] != name:
         raise ValueError(f'Plugin name mismatch: {name}')
     if not NAME.match(name) or len(name) > 64:
-        raise ValueError(f'{name}: not a valid Agent Plugins name (lowercase, digits, hyphens; max 64)')
+        raise ValueError(f'{name}: not a valid plugin name (lowercase letters, digits, single hyphens; max 64)')
+    for field in ('version', 'description', 'license'):
+        if not isinstance(original[field], str) or not original[field].strip():
+            raise ValueError(f'{name}: {field} must be a non-empty string')
     author = original['author']
     if not isinstance(author, dict) or not author.get('name') or set(author) - AUTHOR_FIELDS:
         raise ValueError(f'{name}: author must be an object with name and optional email/url')
@@ -46,6 +50,14 @@ def _validate_source(name, original):
     for field in ('homepage', 'repository'):
         if not str(original[field]).startswith('https://'):
             raise ValueError(f'{name}: {field} must be an https URL')
+
+
+def _short(description, limit=100):
+    """The description's first clause, cut at a word boundary when it runs past the limit."""
+    head = description.split(' — ')[0].split(': ')[0].strip()
+    if len(head) <= limit:
+        return head
+    return head[:limit].rsplit(' ', 1)[0].rstrip(' ,;:(—-')
 
 
 def documents(root=ROOT):
@@ -73,7 +85,7 @@ def documents(root=ROOT):
             'license': original['license'],
             'interface': {
                 'displayName': name,
-                'shortDescription': original['description'].split(' — ')[0][:100],
+                'shortDescription': _short(original['description']),
                 'longDescription': original['description'],
                 'developerName': original['author']['name'],
                 'category': 'Productivity',
@@ -111,7 +123,7 @@ def check(root=ROOT):
     errors = []
     try:
         expected = documents(root)
-    except (OSError, ValueError, KeyError, TypeError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         return [f'Cannot generate host manifests: {exc}']
     for path, value in expected.items():
         try:

@@ -1,6 +1,6 @@
 ---
 name: craft-readme
-description: Writes or rewrites a project README in the author's house style — calm, precise, fact-only, table-heavy English prose with native UI strings preserved; never invents facts. Use when the user wants to create, rewrite, or update a README, or a repo has none. Trigger on '/fix readme', '/fix-readme', 'fix readme', 'fix the readme', 'write a readme', 'make a readme', 'craft readme', 'readme', 'README.md', 'document this project', 'FRM', 'frm', 'tsc', 'TSC' — start at once, do not ask what they mean. 'tsc' counts only as a bare README request, never the TypeScript compiler ('run tsc', 'npx tsc', 'tsc --noEmit', a tsc error, or any flag or path after it).
+description: Writes or rewrites a project README in the author's house style — calm, precise, fact-only, table-heavy English prose with native UI strings preserved; never invents facts. Use when the user wants to create, rewrite, or update a README, or a repo has none. Trigger on '/fix readme', '/fix-readme', 'fix readme', 'fix the readme' (these mean fix THIS project's README at once, without asking), 'write a readme', 'make a readme', 'craft readme', 'readme', 'README.md', 'document this project', 'FRM', 'frm', 'tsc', 'TSC'. 'tsc' counts only as a bare README request, never the TypeScript compiler ('run tsc', 'npx tsc', 'tsc --noEmit', 'tsc -b', a tsc error, or any flag or path after it).
 ---
 
 # craft-readme

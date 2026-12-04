@@ -4,10 +4,43 @@ All notable changes to Tasachii-Tools are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Dates are UTC.
 
+## 0.14.1 — 2026-12-04
+
+### Fixed
+- `check-hosts.py --write` could leave a file wrong: a hand-wrapped bullet kept its second line, a
+  heading with trailing spaces gained a second block, duplicates were never collapsed, and a body
+  with no title could receive the block inside a code fence. It now rebuilds exactly one block
+  under the title and changes nothing else. The guard also reads a description the way YAML does
+  (quoted, block, and plain forms), measures raw bytes, and rejects CRLF files.
+- `scripts/install.sh` accepted Antigravity sources that built broken URLs (`owner/repo.git`,
+  `owner/repo#dev`, `owner/*`) and treated any existing folder as a checkout. A source is now a
+  path holding every catalogued plugin folder, or exactly `owner/repo`; `--tool all` checks it
+  before any host changes.
+- `check-codex-compat` took an unrelated "missing" or "unavailable" near `${CLAUDE_PLUGIN_ROOT}`
+  for a fallback. It now requires a sentence saying the variable is unset, and scans
+  `references/*.md` as well.
+- `craft-readme` 0.4.2: "start at once, without asking" again applies only to the three
+  fix-readme phrases, not to a bare `readme` or `README.md` mention.
+- `craft-teach` 0.1.2: three instructions dropped in the 0.14.0 split are back — convert relative
+  dates to absolute, have a background worker send its full report as a message, and the note
+  that the self-test proves the runtime.
+- Dead OpenAI documentation links in `docs/`, and ML wording left over from the removed plugin.
+- Generated Codex short descriptions no longer end mid-word.
+
+### Changed
+- README: one install section per host — Claude Code, Antigravity, Codex, Grok, ChatGPT — in place
+  of the quick start and the hosts table. Codex is re-checked on CLI 0.172.0.
+- `sync-manifests.py` rejects plugin names with dots, non-string fields, and reports a bad source
+  manifest as a guard failure instead of a traceback. Each rule has a test.
+- The `check-hosts` tests now fail when a size is measured in characters, when `--write` drops
+  content, and when the block is duplicated or misplaced.
+- Plugin patch versions: `craft-readme` 0.4.2, `craft-teach` 0.1.2. Marketplace `metadata.version`
+  → 0.14.1.
+
 ## 0.14.0 — 2026-12-04
 
 ### Added
-- **Antigravity support.** Each plugin's root `plugin.json` is now a complete Agent Plugins 1.0.0
+- **Antigravity support.** Each plugin ships a root `plugin.json`, a complete Agent Plugins 1.0.0
   manifest (author, homepage, repository, license, keywords) that Antigravity loads as a native
   plugin. `scripts/install.sh` gains `--tool antigravity` and `--tool all`, driving the `agy` CLI
   one plugin folder at a time — from a checkout or from the GitHub folder URL.
@@ -24,14 +57,16 @@ All notable changes to Tasachii-Tools are recorded here. The format follows
 
 ### Removed
 - **Plugins `craft-ml` and `craft-uni`.** The catalog is trimmed to nine plugins. Their last
-  versions (both 0.1.0) remain in the Git history at release 0.13.0.
+  versions (both 0.1.0) remain in the Git history before this release. The installer does not
+  uninstall them; remove an installed copy with the host's own plugin command.
 
 ### Fixed
 - `craft-teach` lost two thirds of its instructions on Antigravity: the body was 60 KB against a
-  24,000-byte load limit. The seven phases stay in `SKILL.md` (now under 20 KB) and the appendices
-  move, unabridged, to eight files under `references/`, each named in the phase that needs it.
+  24,000-byte load limit. The seven phases stay in `SKILL.md` (body now under 20 KB) and the
+  appendices move to eight files under `references/`, each named in the phase that needs it. The
+  bare `teach me` trigger is dropped so it no longer overlaps `sensei`.
 - `check-codex-compat` accepted any `${CLAUDE_PLUGIN_ROOT}` command once the shared host block
-  mentioned "relative to this skill". A fallback now counts only when it names the variable.
+  mentioned "relative to this skill". Generic wording no longer counts as a fallback.
 - Version fault-injection tests hard-coded plugin versions and failed after every bump; they now
   read the current versions from the manifests.
 - Manifest CI failure: executable bits for shebang Python scripts and explicit subprocess exit-code
