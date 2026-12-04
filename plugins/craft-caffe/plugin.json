@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "craft-caffe",
+  "version": "0.2.1",
+  "description": "Keep this Mac awake while long jobs run — a thin wrapper over macOS `caffeinate` with plain-language on / off / status. macOS only.",
+  "author": {
+    "name": "Phasathat Jaruchitsophon"
+  },
+  "homepage": "https://github.com/Tasachii/Tasachii-Tools/tree/main/plugins/craft-caffe",
+  "repository": "https://github.com/Tasachii/Tasachii-Tools",
+  "license": "MIT",
+  "keywords": [
+    "macos",
+    "caffeinate",
+    "keep-awake"
+  ]
+}

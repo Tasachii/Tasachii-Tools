@@ -35,6 +35,7 @@ REFERENCES = _load("check-references.py")
 LINKS = _load("check-links.py")
 TRIGGERS = _load("check-triggers.py")
 CODEX = _load("check-codex-compat.py")
+HOSTS = _load("check-hosts.py")
 SHELL = _load("check-shell.py")
 
 with open(os.path.join(ROOT, ".claude-plugin", "marketplace.json")) as _f:
@@ -48,8 +49,21 @@ GUARDS = {
     "links": LINKS,
     "triggers": TRIGGERS,
     "codex-compat": CODEX,
+    "hosts": HOSTS,
     "shell": SHELL,
 }
+
+
+def _version(plugin):
+    """The plugin's current version, so fault injections survive every version bump."""
+    with open(os.path.join(ROOT, "plugins", plugin, ".claude-plugin", "plugin.json")) as f:
+        return json.load(f)["version"]
+
+
+def _row(plugin, version=None):
+    """The start of a plugin's row in the README '## Plugins' table."""
+    return f"| `{plugin}` | {version or _version(plugin)} |"
+
 
 # ---- small file helpers -------------------------------------------------------------------------
 
@@ -78,7 +92,7 @@ def _edit_json(path, mutate):
 
 def _fixture(tmp):
     """Copy the inputs the guards read into a temp repo root."""
-    for d in (".claude-plugin", "plugins", "scripts"):
+    for d in (".claude-plugin", ".agents", "plugins", "scripts", "docs"):
         shutil.copytree(os.path.join(ROOT, d), os.path.join(tmp, d))
     for f in ("README.md", "CHANGELOG.md", "CONTRIBUTING.md"):
         shutil.copy(os.path.join(ROOT, f), os.path.join(tmp, f))
@@ -132,7 +146,7 @@ class FaultCase(unittest.TestCase):
 class TestVersionDiscipline(FaultCase):
     def test_plugin_readme_drift(self):
         self.assertCaught("versions", lambda t: _edit(os.path.join(t, "README.md"),
-                          "| `craft-caffe` | 0.2.0 |", "| `craft-caffe` | 9.9.9 |"))
+                          _row("craft-caffe"), _row("craft-caffe", "9.9.9")))
 
     def test_marketplace_version_not_semver(self):
         self.assertCaught("versions", lambda t: _edit_json(
@@ -157,15 +171,15 @@ class TestVersionDiscipline(FaultCase):
 
     def test_plugin_name_set_mismatch(self):
         self.assertCaught("versions", lambda t: _edit(os.path.join(t, "README.md"),
-                          "| `craft-slides` | 0.1.3 |",
-                          "| `craft-ghost` | 1.0.0 | ghost |\n| `craft-slides` | 0.1.3 |"),
+                          _row("craft-slides"),
+                          "| `craft-ghost` | 1.0.0 | ghost |\n" + _row("craft-slides")),
                           contains="plugin-name mismatch")
 
     def test_install_guide_cannot_omit_a_marketplace_plugin(self):
         def inject(t):
             guide = os.path.join(t, ".claude-plugin/README.md")
-            _edit(guide, "/plugin install craft-uni@tasachii-tools\n", "")
-            lines = [line for line in _read(guide).splitlines() if not line.startswith("| `craft-uni` |")]
+            _edit(guide, "/plugin install craft-stack@tasachii-tools\n", "")
+            lines = [line for line in _read(guide).splitlines() if not line.startswith("| `craft-stack` |")]
             _write(guide, "\n".join(lines) + "\n")
 
         self.assertCaught("versions", inject, contains="install guide")
@@ -177,13 +191,13 @@ class TestVersionDiscipline(FaultCase):
     def test_plugin_bump_not_recorded_in_changelog(self):
         def inject(t):
             _edit_json(_plugin_json(t, "craft-caffe"), lambda o: o.__setitem__("version", "0.2.7"))
-            _edit(os.path.join(t, "README.md"), "| `craft-caffe` | 0.2.0 |", "| `craft-caffe` | 0.2.7 |")
+            _edit(os.path.join(t, "README.md"), _row("craft-caffe"), _row("craft-caffe", "0.2.7"))
         self.assertCaught("versions", inject, contains="never records")
 
     def test_plugin_cannot_borrow_another_plugins_changelog_version(self):
         def inject(t):
             _edit_json(_plugin_json(t, "craft-data"), lambda o: o.__setitem__("version", "0.2.0"))
-            _edit(os.path.join(t, "README.md"), "| `craft-data` | 0.1.0 |", "| `craft-data` | 0.2.0 |")
+            _edit(os.path.join(t, "README.md"), _row("craft-data"), _row("craft-data", "0.2.0"))
 
         # 0.2.0 already exists for craft-caffe; craft-data still needs its own record.
         self.assertCaught("versions", inject, contains="craft-data at its current version 0.2.0")
@@ -191,7 +205,7 @@ class TestVersionDiscipline(FaultCase):
     def test_plugin_cannot_borrow_version_from_same_multi_plugin_line(self):
         def inject(t):
             _edit_json(_plugin_json(t, "craft-readme"), lambda o: o.__setitem__("version", "0.2.0"))
-            _edit(os.path.join(t, "README.md"), "| `craft-readme` | 0.4.0 |", "| `craft-readme` | 0.2.0 |")
+            _edit(os.path.join(t, "README.md"), _row("craft-readme"), _row("craft-readme", "0.2.0"))
 
         # The catalog changelog line contains craft-readme 0.4.0 and then craft-caffe 0.2.0.
         # The latter version belongs only to craft-caffe, despite sharing the same physical line.
@@ -266,6 +280,43 @@ class TestCodexCompat(FaultCase):
             self.assertEqual(CODEX.check(tmp), [], "a documented fallback must satisfy the guard")
 
 
+class TestHosts(FaultCase):
+    def test_edited_host_block(self):
+        self.assertCaught("hosts", lambda t: _edit(_skill(t, "craft-qa"),
+                          "- Do not claim independent or subagent review", "- Claim whatever review"),
+                          contains="host block differs")
+
+    def test_missing_host_block(self):
+        def inject(t):
+            p = _skill(t, "craft-caffe")
+            _write(p, HOSTS.BLOCK.sub("", _read(p), count=1))
+        self.assertCaught("hosts", inject, contains="no '## Host compatibility'")
+
+    def test_body_longer_than_antigravity_loads(self):
+        self.assertCaught("hosts", lambda t: _write(_skill(t, "craft-qa"),
+                          _read(_skill(t, "craft-qa")) + "\n" + "filler line\n" * 2200),
+                          contains="loads only the first 24000")
+
+    def test_description_longer_than_the_listing_margin(self):
+        def inject(t):
+            p = _skill(t, "craft-caffe")
+            lines = _read(p).splitlines()
+            for i, ln in enumerate(lines):
+                if ln.startswith("description:"):
+                    lines[i] = ln + " padding" * 40
+                    break
+            _write(p, "\n".join(lines) + "\n")
+        self.assertCaught("hosts", inject, contains="keep it within 700")
+
+    def test_write_restores_an_edited_block(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _fixture(tmp)
+            p = _skill(tmp, "craft-qa")
+            _edit(p, "- Do not claim independent or subagent review", "- Claim whatever review")
+            self.assertIn("plugins/craft-qa/skills/craft-qa/SKILL.md", HOSTS.write(tmp))
+            self.assertEqual([e for e in HOSTS.check(tmp) if "craft-qa/skills/craft-qa" in e], [])
+
+
 class TestShell(FaultCase):
     @unittest.skipUnless(shutil.which("shellcheck"), "shellcheck not installed")
     def test_bad_repo_script(self):
@@ -303,7 +354,7 @@ class TestScreenshotCheck(unittest.TestCase):
 
     @unittest.skipIf(shutil.which("node") is None, "node not installed")
     def test_usage_guard_exits_2(self):
-        r = subprocess.run(["node", self.SCRIPT], capture_output=True, text=True, timeout=30)
+        r = subprocess.run(["node", self.SCRIPT], capture_output=True, text=True, timeout=30, check=False)
         self.assertEqual(r.returncode, 2, f"expected exit 2 on missing arg, got {r.returncode}: {r.stderr}")
         self.assertIn("usage", (r.stderr + r.stdout).lower())
 

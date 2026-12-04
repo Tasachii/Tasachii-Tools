@@ -5,6 +5,14 @@ description: ออกแบบหรือรีวิว schema ฐานข�
 
 # db-schema — ออกแบบจากคำถามที่จะถามข้อมูล ไม่ใช่จากหน้าตาข้อมูล
 
+## Host compatibility
+- Runs on any agent host that loads `SKILL.md` — Claude Code, Antigravity, Codex, Grok. Use only the tools the host exposes, and resolve bundled files relative to this skill's own directory.
+- If structured questions are unavailable, ask the same questions in normal chat.
+- ChatGPT or any upload-only host: use only uploaded or pasted files and enabled tools; return exportable artifacts when local writes are unavailable.
+- Do not assume a local filesystem, shell, browser, database, persistent memory, or subagents.
+- If a required capability is unavailable, adapt or skip it and state the limitation; mark checks not actually run as unexecuted.
+- Do not claim independent or subagent review unless the host actually ran it.
+
 ## Phase 0 — เริ่มจาก access pattern
 
 ก่อนวาดตาราง ถามให้ได้ว่า **แอปจะ query อะไรบ่อยสุด** — schema ถูกออกแบบมารับใช้ query ไม่ใช่รับใช้ความสวยของ ER diagram:
@@ -36,7 +44,7 @@ description: ออกแบบหรือรีวิว schema ฐานข�
 
 - **`rename` คือกับดัก**: rename ตรงๆ = ช่วงหนึ่ง code เก่ากับ schema ใหม่อยู่ด้วยกันไม่ได้ → ทำเป็น add ใหม่ + dual-write + drop เก่า แทน
 - ทุก migration ต้องตอบ: **rollback ยังไง** ถ้า deploy แล้วพัง; op ที่ล็อกตารางนาน (add index บนตารางใหญ่) ใช้ `CONCURRENTLY`/online DDL
-- add column `NOT NULL` โดยไม่มี default บนตารางใหญ่ = ล็อก/rewrite — เพิ่ม nullable ก่อน แล้ว backfill แล้วค่อยใส่ constraint
+- add column `NOT NULL` บนตารางที่มีข้อมูล: ไม่มี default = Postgres error ทันที; มี default แบบ volatile (หรือ Postgres ก่อน 11) = rewrite ทั้งตารางพร้อมล็อก — เพิ่ม nullable ก่อน แล้ว backfill เป็น batch แล้วค่อยใส่ constraint
 
 ## Phase 3 — Output
 
@@ -48,4 +56,5 @@ description: ออกแบบหรือรีวิว schema ฐานข�
 
 - ทุก index/denormalization ต้องชี้ query ที่มันรับใช้ได้ — ไม่มี query รองรับ = ยังไม่ต้องมี
 - syntax/behavior เฉพาะ DB (Postgres vs MySQL online DDL, partial index) ที่ไม่แน่ใจ เช็คเอกสารจริงก่อน
-- มีข้อมูล production จริง — ย้ำเรื่อง backup ก่อน migrate และทดสอบบน copy ก่อนเสมอ
+- ห้ามรัน DDL / migration / backfill บน DB ที่มีข้อมูลจริงเอง — หยุดถาม user ก่อนทุกครั้ง ย้ำเรื่อง backup และทดสอบบน copy ก่อนเสมอ
+- "รันได้" = รันผ่านบน DB เปล่าหรือ copy แล้ว; ถ้ายังไม่ได้รัน ให้บอกตรงๆ ว่า DDL ยังไม่ได้ทดสอบ

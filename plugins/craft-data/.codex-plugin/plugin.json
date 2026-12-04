@@ -1,0 +1,22 @@
+{
+  "name": "craft-data",
+  "version": "0.1.1",
+  "description": "Data-engineering workbench in four skills: pipeline-review audits DAGs and models for silent-failure modes (idempotency, backfill, late data, schema drift), sql-surgeon reads real EXPLAIN plans and rewrites slow queries with proof, data-contract drafts producer-consumer contracts and generates enforcing tests, and de-interview runs scored mock interviews with persistent weak-spot tracking.",
+  "author": {
+    "name": "Phasathat Jaruchitsophon"
+  },
+  "skills": "./skills/",
+  "repository": "https://github.com/Tasachii/Tasachii-Tools",
+  "license": "MIT",
+  "interface": {
+    "displayName": "craft-data",
+    "shortDescription": "Data-engineering workbench in four skills: pipeline-review audits DAGs and models for silent-failure",
+    "longDescription": "Data-engineering workbench in four skills: pipeline-review audits DAGs and models for silent-failure modes (idempotency, backfill, late data, schema drift), sql-surgeon reads real EXPLAIN plans and rewrites slow queries with proof, data-contract drafts producer-consumer contracts and generates enforcing tests, and de-interview runs scored mock interviews with persistent weak-spot tracking.",
+    "developerName": "Phasathat Jaruchitsophon",
+    "category": "Productivity",
+    "capabilities": [],
+    "defaultPrompt": [
+      "Use craft-data to help with my task."
+    ]
+  }
+}

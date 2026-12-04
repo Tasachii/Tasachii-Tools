@@ -1,0 +1,17 @@
+# Runnable sandboxes — in-page execution offline
+
+Read this when building any runnable sandbox (Phase 2) and before claiming in Phase 4 that every sandbox executes.
+
+## Runnable sandboxes (full spec, from Phase 2)
+
+- **Runnable sandboxes** — the single most important feature. Learners must *do the thing and see the result in the page*. For web: live HTML/CSS/JS via `<iframe srcdoc>`. For SQL: a small pure-JS SQL engine over a seeded in-memory DB (the DE/backend courses ship a hand-written engine supporting window/CTE/subquery/arithmetic + a themed seed dataset). **The "sandbox" generalizes past code** — for a non-code craft the interactive widget IS the sandbox: the chess course uses a playable board + puzzles-with-immediate-verdict as its "run and see", so a learner *makes the move* rather than reading about it. Whatever the skill, find the "run it yourself and get feedback" primitive and build it.
+
+## Appendix J — Runnable sandboxes without a heavyweight runtime (and how to prove they run)
+
+The #1 differentiator is *in-page execution* — but the obvious runtimes are too heavy for a CSP-blocked offline single file. What actually works (from the DE course):
+
+- **SQL: hand-write a tiny teaching engine in pure JS** (~900 lines: tokenizer → `parseSelect` → `execSelect` over a seeded in-memory dataset). It covers SELECT/WHERE/JOIN/GROUP BY/HAVING/ORDER BY/LIMIT/subquery/CTE/window/arithmetic/COALESCE — enough to *teach*. No `sql.js` WASM needed. Ship one themed seed dataset (a "coffee-shop" with deliberate traps: a NULL city, a guest order, a refund, a customer who never ordered) and reuse it across every SQL chapter so the learner builds on one mental model.
+- **Python: embed Skulpt (~0.95 MB), NOT Pyodide (~10 MB).** Pyodide is infeasible to inline offline (bloats the file 3×). Skulpt runs **pure-Python stdlib** (print, f-strings, loops, functions, lists/dicts/comprehensions, str methods) — exactly the beginner tier where drop-off is highest. `import pandas`/`numpy`/`requests` do NOT exist in Skulpt — keep pandas/PySpark examples as copy-paste (they need a real env anyway; that's *correct*, not a gap). Inline the two Skulpt scripts + a ~15-line runtime that wires any `.py-run` button.
+- **The "sandbox" generalizes past code** — a playable chessboard + puzzles-with-verdict is the chess course's engine. Whatever the skill, find the "do it and get feedback" primitive.
+- **PROVE every sandbox runs — headless, against the real engine.** Write a node verifier that extracts every sandbox's code and executes it: `verify_sql_boxes.js` (load the inlined engine + seed, run each query) and `verify_pyboxes.js` (load Skulpt in node, run each `.py-in`). "It renders" is not "it runs." Agents authoring sandbox content **will** exceed a hand-engine's subset (e.g. `COUNT(DISTINCT)`, a nested derived table) — the verifier catches it and you send them back with the exact failures. Re-run after every edit that could touch a box.
+- **The engine must obey what the course teaches.** Real bug found late: the SQL engine's `!=`/`<>`/`=` ignored NULL 3-valued logic, so `WHERE city != 'Bangkok'` returned the NULL-city row — directly contradicting the lesson titled "NULL compared to anything is UNKNOWN." A curious learner who types `!=` sees the engine refute the lesson. When you build a teaching engine, its semantics must match the *correct* behavior you teach, especially the edge cases the course makes a point of.

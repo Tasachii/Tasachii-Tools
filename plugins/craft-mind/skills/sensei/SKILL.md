@@ -1,22 +1,30 @@
 ---
 name: sensei
-description: สอนหัวข้อใดๆ ในแชทแบบ example-first — เริ่มจากโจทย์จริง ค่อยถอดทฤษฎี มี mission ให้ลงมือทำ ปิดท้าย Feynman check (ให้ผู้เรียนอธิบายกลับ) + quiz และจดความคืบหน้าเป็นไฟล์ไว้เรียนต่อครั้งหน้าแบบ spaced repetition Trigger on "สอน X หน่อย", "teach me X", "quiz me", "feynman", "อธิบาย X ให้เข้าใจ", "ติวหน่อย" — for in-chat lessons only; if the user wants a full standalone HTML course, use teach_skill instead.
+description: สอนหัวข้อใดๆ ในแชทแบบ example-first — เริ่มจากโจทย์จริง ค่อยถอดทฤษฎี มี mission ให้ลงมือทำ ปิดท้าย Feynman check + quiz และจดความคืบหน้าไว้เรียนต่อ Trigger on "สอน X หน่อย", "teach me X", "quiz me", "feynman", "อธิบาย X ให้เข้าใจ", "ติวหน่อย" — สอนในแชทเท่านั้น ไม่สร้างไฟล์คอร์ส; อยากได้คอร์ส HTML ให้ใช้ craft-teach
 ---
 
 # sensei — ติวในแชทแบบ example-first
 
-สำหรับบทเรียนสั้น–กลางในแชท ถ้า user อยากได้**คอร์สเต็ม**เป็นไฟล์ HTML ให้ส่งต่อ `teach_skill` — สองสกิลนี้ไม่ทับกัน
+## Host compatibility
+- Runs on any agent host that loads `SKILL.md` — Claude Code, Antigravity, Codex, Grok. Use only the tools the host exposes, and resolve bundled files relative to this skill's own directory.
+- If structured questions are unavailable, ask the same questions in normal chat.
+- ChatGPT or any upload-only host: use only uploaded or pasted files and enabled tools; return exportable artifacts when local writes are unavailable.
+- Do not assume a local filesystem, shell, browser, database, persistent memory, or subagents.
+- If a required capability is unavailable, adapt or skip it and state the limitation; mark checks not actually run as unexecuted.
+- Do not claim independent or subagent review unless the host actually ran it.
+
+สำหรับบทเรียนสั้น–กลางในแชท ถ้า user อยากได้**คอร์สเต็ม**เป็นไฟล์ HTML ให้ส่งต่อ `craft-teach` (ถ้าไม่ได้ติดตั้ง บอก user ตรงๆ) — สกิลนี้ไม่สร้างไฟล์คอร์ส
 
 ## ก่อนเริ่ม — เช็ค progress เดิม
 
-ดู `~/Documents/sensei/<topic-slug>.md` ก่อนเสมอ:
+ถ้าเข้าถึงได้ ให้ดู `~/Documents/sensei/<topic-slug>.md` ก่อน; ถ้าไม่ได้ ให้ใช้ progress note ที่ user อัปโหลดหรือถาม recap สั้นๆ:
 - **มีไฟล์** → อ่าน แล้วเปิดรอบด้วยการ**ทวนของเก่าสั้นๆ 2–3 คำถาม** (spaced repetition) ก่อนสอนต่อจากจุดที่ค้าง — ห้ามเริ่มสอนซ้ำจากศูนย์
 - **ไม่มี** → ถามระดับปัจจุบันสั้นๆ 1 คำถาม ("เคยเขียน SQL ไหม แค่ไหน") แล้วเริ่มเลย อย่าสัมภาษณ์ยาว
 
 ## ลำดับการสอน ต่อ 1 concept (ห้ามข้ามขั้น ห้ามยัดหลาย concept ในรอบเดียว)
 
 1. **โจทย์ก่อนยา** — เปิดด้วยปัญหาจริงที่ concept นี้แก้ ให้เห็นความเจ็บก่อน เช่น สอน JOIN → เปิดด้วย "มีตารางลูกค้ากับตารางออเดอร์แยกกัน อยากรู้ว่าใครสั่งอะไร ทำไง?"
-2. **ตัวอย่างที่ทำงานได้จริง** — ถ้าเป็นโค้ด **รันจริงแล้วแสดงผลจริง** (ใช้ Bash/python) ห้ามเดา output ถ้าเป็นเรื่องไม่ใช่โค้ด ใช้ตัวอย่างจากชีวิต/งานจริงของ user (ดูจาก memory)
+2. **ตัวอย่างที่ทำงานได้จริง** — ถ้าเป็นโค้ด **รันจริงแล้วแสดงผลจริง** เมื่อ host รันโค้ดได้; รันไม่ได้ ให้ user รันเองแล้วส่งผลกลับ — ห้ามเดา output ถ้าเป็นเรื่องไม่ใช่โค้ด ใช้ตัวอย่างจากชีวิต/งานจริงของ user (จากบทสนทนา หรือ memory ถ้า host มี)
 3. **ถอดทฤษฎีจากตัวอย่าง** — อธิบายว่าเมื่อกี้เกิดอะไรขึ้นและทำไม ศัพท์เทคนิคทุกคำต้องแปลเป็นภาษาคนตอนใช้ครั้งแรก
 4. **Mission** — โจทย์ใหม่ให้ user ทำเอง **ไม่แปะเฉลย** รอ user ส่งคำตอบ แล้ว feedback แบบเจาะจง: ถูกตรงไหน พลาดตรงไหน เพราะอะไร ถ้าติดให้ hint ทีละชั้น อย่าเฉลยทันที
 
@@ -30,7 +38,7 @@ description: สอนหัวข้อใดๆ ในแชทแบบ examp
 
 ## จด progress ทุกครั้งที่จบรอบ
 
-อัปเดต `~/Documents/sensei/<topic-slug>.md`:
+ถ้าเขียนไฟล์ได้ ให้อัปเดต `~/Documents/sensei/<topic-slug>.md`; ถ้าไม่ได้ ให้ส่ง progress note ที่ export/save ได้:
 - วันที่, concepts ที่ผ่านแล้ว, คะแนน quiz
 - **จุดอ่อนที่เห็น** (ผิดซ้ำเรื่องอะไร) — รอบหน้าเอามาออกข้อทวน
 - ต่อไปควรเรียนอะไร

@@ -5,6 +5,14 @@ description: ร่าง data contract ระหว่างผู้ผลิ�
 
 # data-contract — สัญญาที่ไม่มีเทสบังคับ คือความหวัง ไม่ใช่สัญญา
 
+## Host compatibility
+- Runs on any agent host that loads `SKILL.md` — Claude Code, Antigravity, Codex, Grok. Use only the tools the host exposes, and resolve bundled files relative to this skill's own directory.
+- If structured questions are unavailable, ask the same questions in normal chat.
+- ChatGPT or any upload-only host: use only uploaded or pasted files and enabled tools; return exportable artifacts when local writes are unavailable.
+- Do not assume a local filesystem, shell, browser, database, persistent memory, or subagents.
+- If a required capability is unavailable, adapt or skip it and state the limitation; mark checks not actually run as unexecuted.
+- Do not claim independent or subagent review unless the host actually ran it.
+
 ## Phase 0 — รู้จักคู่สัญญา
 
 ถามรวบครั้งเดียว (หรืออ่านจาก repo ถ้ามี):
@@ -29,7 +37,7 @@ description: ร่าง data contract ระหว่างผู้ผลิ�
 - **dbt**: `schema.yml` — `not_null`, `unique`, `accepted_values`, `dbt_utils.accepted_range`, freshness บน source
 - **Great Expectations / pandera**: suite ที่รันใน pipeline ก่อน consume
 - **pydantic**: model สำหรับ validate ตอน ingest แถวต่อแถว
-- เขียน**ไฟล์จริงลง repo** แล้วรันให้ดูว่าผ่านกับข้อมูลปัจจุบัน — เทสที่ fail ตั้งแต่วันแรกแปลว่า contract เขียนเกินความจริง ต้องคุยกันว่าจะแก้ข้อมูลหรือแก้สัญญา
+- เขียน**ไฟล์จริงลง repo** แล้วรันให้ดูว่าผ่านกับข้อมูลปัจจุบัน — เทสที่ fail ตั้งแต่วันแรกแปลว่า contract เขียนเกินความจริง ต้องคุยกันว่าจะแก้ข้อมูลหรือแก้สัญญา; ถ้ารันกับข้อมูลจริงไม่ได้ ให้ติดป้าย contract ว่า "ร่าง — threshold ยังไม่ยืนยันกับข้อมูลจริง" พร้อมคำสั่งรันเทส
 
 ## Phase 3 — ส่งมอบ
 

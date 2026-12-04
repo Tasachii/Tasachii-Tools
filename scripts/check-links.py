@@ -21,6 +21,7 @@ EXCLUDE_DIRS = (
     ".omc",
     ".ruff_cache",
     "node_modules",
+    "dist",
 )
 LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 HEADING = re.compile(r"^#{1,6}\s+(.*?)\s*#*\s*$")

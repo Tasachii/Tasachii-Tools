@@ -1,0 +1,22 @@
+{
+  "name": "craft-caffe",
+  "version": "0.2.1",
+  "description": "Keep this Mac awake while long jobs run — a thin wrapper over macOS `caffeinate` with plain-language on / off / status. macOS only.",
+  "author": {
+    "name": "Phasathat Jaruchitsophon"
+  },
+  "skills": "./skills/",
+  "repository": "https://github.com/Tasachii/Tasachii-Tools",
+  "license": "MIT",
+  "interface": {
+    "displayName": "craft-caffe",
+    "shortDescription": "Keep this Mac awake while long jobs run",
+    "longDescription": "Keep this Mac awake while long jobs run — a thin wrapper over macOS `caffeinate` with plain-language on / off / status. macOS only.",
+    "developerName": "Phasathat Jaruchitsophon",
+    "category": "Productivity",
+    "capabilities": [],
+    "defaultPrompt": [
+      "Use craft-caffe to help with my task."
+    ]
+  }
+}

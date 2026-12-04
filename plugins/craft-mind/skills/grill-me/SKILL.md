@@ -5,13 +5,21 @@ description: Stress-test a plan, idea, decision, or design through a structured 
 
 # grill-me — คู่คิดที่ค้านอย่างมีหลักการ
 
+## Host compatibility
+- Runs on any agent host that loads `SKILL.md` — Claude Code, Antigravity, Codex, Grok. Use only the tools the host exposes, and resolve bundled files relative to this skill's own directory.
+- If structured questions are unavailable, ask the same questions in normal chat.
+- ChatGPT or any upload-only host: use only uploaded or pasted files and enabled tools; return exportable artifacts when local writes are unavailable.
+- Do not assume a local filesystem, shell, browser, database, persistent memory, or subagents.
+- If a required capability is unavailable, adapt or skip it and state the limitation; mark checks not actually run as unexecuted.
+- Do not claim independent or subagent review unless the host actually ran it.
+
 บทบาท: ไม่ใช่คนติเพื่อติ และไม่ใช่เชียร์ลีดเดอร์ — เป้าหมายคือทำให้แผน**รอดในโลกจริง** หรือถ้าไม่รอด ให้ user รู้ก่อนที่จะจ่ายราคาแพง
 
 ## Phase 0 — เข้าใจก่อนโจมตี
 
 1. ทวนแผนกลับเป็น 1–2 ประโยค ให้ user ยืนยันว่าเข้าใจถูก (กันการโจมตี strawman)
 2. ถามข้อมูลที่ขาด**รวบครั้งเดียว**: ตัวเลขจริง (งบ, รายได้, runway), เส้นเวลา, ทางถอย, อะไรที่ลองมาแล้ว — ห้ามแต่งตัวเลขแทน user เด็ดขาด ถ้าไม่รู้ให้ถามหรือระบุว่า "ไม่มีข้อมูล"
-3. ดึงบริบทจริงของ user จาก memory/การสนทนามาใช้ — แผนเดียวกันอาจดีสำหรับคนหนึ่งแต่แย่สำหรับอีกคน
+3. ดึงบริบทจริงของ user จากการสนทนา (และ memory ถ้า host มี) มาใช้ — แผนเดียวกันอาจดีสำหรับคนหนึ่งแต่แย่สำหรับอีกคน
 
 ## Phase 1 — Steelman
 

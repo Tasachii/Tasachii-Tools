@@ -1,0 +1,22 @@
+{
+  "name": "craft-html",
+  "version": "0.1.1",
+  "description": "Build a single self-contained HTML page that designs itself around the topic — grounded in your real content (a repo, URL, or file, never invented), responsive with dark mode, Thai/English bilingual-aware, and self-checked for horizontal overflow at real phone/tablet/desktop widths. One file, no build step. Works the same in Claude Code and Codex.",
+  "author": {
+    "name": "Phasathat Jaruchitsophon"
+  },
+  "skills": "./skills/",
+  "repository": "https://github.com/Tasachii/Tasachii-Tools",
+  "license": "MIT",
+  "interface": {
+    "displayName": "craft-html",
+    "shortDescription": "Build a single self-contained HTML page that designs itself around the topic",
+    "longDescription": "Build a single self-contained HTML page that designs itself around the topic — grounded in your real content (a repo, URL, or file, never invented), responsive with dark mode, Thai/English bilingual-aware, and self-checked for horizontal overflow at real phone/tablet/desktop widths. One file, no build step. Works the same in Claude Code and Codex.",
+    "developerName": "Phasathat Jaruchitsophon",
+    "category": "Productivity",
+    "capabilities": [],
+    "defaultPrompt": [
+      "Use craft-html to help with my task."
+    ]
+  }
+}

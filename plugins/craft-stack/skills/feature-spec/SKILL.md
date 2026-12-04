@@ -5,6 +5,14 @@ description: เปลี่ยน "อยากได้ฟีเจอร์ X
 
 # feature-spec — คิดให้จบบนกระดาษหน้าเดียว ถูกกว่าคิดกลางทางในโค้ด
 
+## Host compatibility
+- Runs on any agent host that loads `SKILL.md` — Claude Code, Antigravity, Codex, Grok. Use only the tools the host exposes, and resolve bundled files relative to this skill's own directory.
+- If structured questions are unavailable, ask the same questions in normal chat.
+- ChatGPT or any upload-only host: use only uploaded or pasted files and enabled tools; return exportable artifacts when local writes are unavailable.
+- Do not assume a local filesystem, shell, browser, database, persistent memory, or subagents.
+- If a required capability is unavailable, adapt or skip it and state the limitation; mark checks not actually run as unexecuted.
+- Do not claim independent or subagent review unless the host actually ran it.
+
 ## Phase 0 — อ่านของเดิมก่อน
 
 spec ที่ดีต้อง**เข้ากับบ้านหลังเดิม**: ก่อนเขียน ไล่ดู codebase จริง —
@@ -13,6 +21,8 @@ spec ที่ดีต้อง**เข้ากับบ้านหลัง�
 - Error response หน้าตาแบบไหน — ห้าม invent shape ใหม่
 - ฟีเจอร์ใกล้เคียงที่มีอยู่ทำโครงยังไง (โฟลเดอร์, ชั้น service/route, การตั้งชื่อ)
 - ตาราง DB ที่เกี่ยวข้องมีอะไรอยู่แล้ว
+
+ไม่มี codebase ให้อ่าน (โปรเจกต์ใหม่ หรือเปิดไฟล์ไม่ได้) → เขียนต่อได้ แต่ระบุใน spec ว่า pattern ไหนเป็นสมมติฐาน
 
 ## Phase 1 — Spec 7 หัวข้อ (ทั้งหมดรวมกัน ~1 หน้า)
 
@@ -32,7 +42,7 @@ spec ที่ดีต้อง**เข้ากับบ้านหลัง�
 
 ## Phase 3 — ส่งมอบ
 
-- บันทึก `docs/specs/<feature-slug>.md` ใน repo (สร้างโฟลเดอร์ถ้ายังไม่มี)
+- บันทึก `docs/specs/<feature-slug>.md` ใน repo (สร้างโฟลเดอร์ถ้ายังไม่มี; มีไฟล์ชื่อนี้อยู่แล้ว ถามก่อนเขียนทับ)
 - สรุป 3 บรรทัดในแชท: ทำอะไร ไม่ทำอะไร เสี่ยงตรงไหน
 - เสนอเริ่ม implement ตาม spec — ไล่จาก test list ท้าย spec ได้เลย
 

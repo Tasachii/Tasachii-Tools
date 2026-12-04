@@ -22,13 +22,12 @@ import re
 import sys
 
 ROOT_TOKEN = re.compile(r"\$\{CLAUDE_PLUGIN_ROOT\}")
-# A fallback is present if the file explains what to do when the variable is missing, or points at
-# the skill's own directory as the resolution base.
+# A fallback counts only when it names the variable and says what to do when it is missing. Generic
+# "resolve files relative to this skill" guidance is not enough: every skill carries that sentence in
+# its host block, so accepting it would let any unguarded `${CLAUDE_PLUGIN_ROOT}` command pass.
 FALLBACK = re.compile(
     r"CLAUDE_PLUGIN_ROOT[^\n]{0,120}(unset|unavailable|not set|isn't set|is not set|missing)"
-    r"|(unset|unavailable|not set|missing)[^\n]{0,120}CLAUDE_PLUGIN_ROOT"
-    r"|relative to (?:this|the) (?:skill|SKILL\.md)"
-    r"|skill(?:'s)? own directory",
+    r"|(unset|unavailable|not set|missing)[^\n]{0,120}CLAUDE_PLUGIN_ROOT",
     re.IGNORECASE,
 )
 # Tools that exist only inside the Claude Code host. `chrome-devtools` is deliberately absent — it

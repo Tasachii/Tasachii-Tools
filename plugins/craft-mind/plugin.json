@@ -1,0 +1,18 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "craft-mind",
+  "version": "0.1.1",
+  "description": "Four thinking-partner skills for plans, decisions, goals, and learning: grill-me stress-tests a plan (steelman first, then attack, kill criteria last), decide runs a weighted decision matrix with a decision journal, roadmap breaks a big goal into a week-by-week plan with measurable checkpoints, and sensei tutors any topic example-first with Feynman checks and quizzes.",
+  "author": {
+    "name": "Phasathat Jaruchitsophon"
+  },
+  "homepage": "https://github.com/Tasachii/Tasachii-Tools/tree/main/plugins/craft-mind",
+  "repository": "https://github.com/Tasachii/Tasachii-Tools",
+  "license": "MIT",
+  "keywords": [
+    "thinking",
+    "decisions",
+    "planning",
+    "learning"
+  ]
+}

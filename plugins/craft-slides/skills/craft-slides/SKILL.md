@@ -1,9 +1,17 @@
 ---
 name: craft-slides
-description: This skill should be used when the user wants to build a slide deck, presentation, or pitch deck — or convert a PowerPoint to web. Trigger on '/craft-slides', '/slides', 'slides', 'slide deck', 'make slides', 'make a deck', 'build a presentation', 'pitch deck', 'present this', 'turn this repo into a deck', 'convert pptx', and the Thai phrases 'สไลด์', 'ทำสไลด์', 'พรีเซนต์', 'ทำเด็ค', 'สไลด์นำเสนอ', 'แปลง ppt'. Builds a single self-contained HTML deck that designs itself around the topic, grounded in the user's real content (a repo, URL, or file — never invented), bilingual Thai/English aware, with presenter notes and an automatic 1920×1080 overflow/overlap self-check. Defaults to a fast one-shot; offers an interview only on request.
+description: Builds one self-contained HTML slide deck designed around the topic from the user's real content (repo, URL, or file; never invented) — Thai/English aware, with presenter notes and a 1920×1080 overflow/overlap self-check; also converts PowerPoint to web. Trigger on '/craft-slides', '/slides', 'slides', 'slide deck', 'make slides', 'make a deck', 'build a presentation', 'pitch deck', 'present this', 'turn this repo into a deck', 'convert pptx', 'สไลด์', 'ทำสไลด์', 'พรีเซนต์', 'ทำเด็ค', 'สไลด์นำเสนอ', 'แปลง ppt'. Fast one-shot by default; interview on request.
 ---
 
 # craft-slides
+
+## Host compatibility
+- Runs on any agent host that loads `SKILL.md` — Claude Code, Antigravity, Codex, Grok. Use only the tools the host exposes, and resolve bundled files relative to this skill's own directory.
+- If structured questions are unavailable, ask the same questions in normal chat.
+- ChatGPT or any upload-only host: use only uploaded or pasted files and enabled tools; return exportable artifacts when local writes are unavailable.
+- Do not assume a local filesystem, shell, browser, database, persistent memory, or subagents.
+- If a required capability is unavailable, adapt or skip it and state the limitation; mark checks not actually run as unexecuted.
+- Do not claim independent or subagent review unless the host actually ran it.
 
 Build zero-dependency HTML presentations that run entirely in the browser — one
 self-contained `.html` file, no npm, no build step. The deck is authored at a fixed
@@ -85,8 +93,8 @@ Default to **auto mode**: do not run a four-question interview. Instead —
 
 1. **Read the real material.** If given a repo, read `README`, `package.json`/manifest, and
    the entry points to learn what the thing actually is. If given a URL, fetch it. If given a
-   file, read it. If the user only pasted text, use that. Delegate heavy reading to a
-   subagent so the main context stays lean.
+   file, read it. If the user only pasted text, use that. Delegate heavy reading only when the
+   host exposes subagents; otherwise read the relevant material directly.
 2. **Infer the frame** from what you read: purpose (pitch / teach / report / talk), length
    (8–16 slides unless the material clearly needs more), and density (see below).
 3. **Ask only when blocked** — a single short line, e.g. "Audience: investors or students?"
@@ -111,8 +119,8 @@ Read `references/html-architecture.md` (structure, navigation JS, inline editing
 notes) and `references/style-presets.md` (the chosen look) before writing. Then:
 
 - One self-contained `.html` file; all CSS/JS inline; fonts from Google Fonts or Fontshare,
-  never system fonts.
-- Paste the full `viewport-base.css` into `<style>`.
+  never system fonts. Save it as a new file in the user's working folder (Enhance mode edits the
+  given deck); ask before overwriting any other existing file.
 - **Density — present-ready, not telegraphic.** Choose per the material:
   - *Speaker-led (low):* one idea per slide, large type, 1–3 short lines — **plus** a one- or
     two-sentence explanatory sub-line so the slide still reads on its own, and a speaker note
@@ -137,8 +145,9 @@ directory — not `scripts/…` relative to the deck's folder, where it does not
 node "${CLAUDE_PLUGIN_ROOT}/skills/craft-slides/scripts/screenshot-check.mjs" <deck.html>
 ```
 
-If `${CLAUDE_PLUGIN_ROOT}` is unset, resolve `scripts/screenshot-check.mjs` relative to this
-SKILL.md's own directory and run that absolute path instead.
+If `${CLAUDE_PLUGIN_ROOT}` is unset (hosts that do not export it), resolve
+`scripts/screenshot-check.mjs` relative to this SKILL.md's own directory and run that absolute
+path instead.
 
 It screenshots each slide at 1920×1080 and reports any slide that overflows or overlaps. Fix
 every flagged slide (split content, reduce, or relayout — never shrink text to illegibility),
@@ -148,9 +157,11 @@ letterbox, not reflow.
 
 ### Phase 5 — deliver
 
-`open` the file in the browser. Then state, briefly: the file path, the style name, the slide
-count, and that arrow keys / space / swipe navigate. Mention inline editing is on (hover the
-top-left or press **E** to edit text in place; ⌘/Ctrl+S saves). Offer the natural next steps —
+Open the file in a browser when the host can (`open` on macOS, `xdg-open` on Linux); otherwise
+give the path. Then state, briefly: the file path, the style name, the slide count, which Phase 4
+check ran (script, manual fallback, or none) and its result, and that arrow keys / space / swipe
+navigate. Mention inline editing is on (hover the top-left or press **E** to edit text in place;
+⌘/Ctrl+S saves). Offer the natural next steps —
 revise, deploy to a live URL, or export to PDF — without asking before you build.
 
 ## Reference files

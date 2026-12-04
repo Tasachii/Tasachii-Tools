@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "craft-slides",
+  "version": "0.1.4",
+  "description": "Build zero-dependency HTML slide decks that design themselves around the topic — grounded in your real content (a repo, URL, or file, never invented), Thai/English bilingual-aware, with presenter notes and an automatic 1920x1080 overflow/overlap self-check.",
+  "author": {
+    "name": "Phasathat Jaruchitsophon"
+  },
+  "homepage": "https://github.com/Tasachii/Tasachii-Tools/tree/main/plugins/craft-slides",
+  "repository": "https://github.com/Tasachii/Tasachii-Tools",
+  "license": "MIT",
+  "keywords": [
+    "slides",
+    "presentation",
+    "html"
+  ]
+}

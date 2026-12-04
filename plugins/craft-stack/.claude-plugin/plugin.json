@@ -1,8 +1,16 @@
 {
   "name": "craft-stack",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Full-stack design bench in three skills: feature-spec turns a feature idea into a one-page spec (non-goals, edge-case table, API contract, test list) before any code is written, api-design designs or reviews endpoints for consistency with the codebase's real conventions, and db-schema designs schemas from real query patterns and plans expand-contract migrations that don't break production.",
   "author": {
     "name": "Phasathat Jaruchitsophon"
-  }
+  },
+  "homepage": "https://github.com/Tasachii/Tasachii-Tools/tree/main/plugins/craft-stack",
+  "repository": "https://github.com/Tasachii/Tasachii-Tools",
+  "license": "MIT",
+  "keywords": [
+    "api-design",
+    "database",
+    "specs"
+  ]
 }

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "craft-html",
+  "version": "0.1.1",
+  "description": "Build a single self-contained HTML page that designs itself around the topic — grounded in your real content (a repo, URL, or file, never invented), responsive with dark mode, Thai/English bilingual-aware, and self-checked for horizontal overflow at real phone/tablet/desktop widths. One file, no build step. Works the same in Claude Code and Codex.",
+  "author": {
+    "name": "Phasathat Jaruchitsophon"
+  },
+  "homepage": "https://github.com/Tasachii/Tasachii-Tools/tree/main/plugins/craft-html",
+  "repository": "https://github.com/Tasachii/Tasachii-Tools",
+  "license": "MIT",
+  "keywords": [
+    "html",
+    "landing-page",
+    "responsive"
+  ]
+}

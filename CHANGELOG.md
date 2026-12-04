@@ -4,6 +4,51 @@ All notable changes to Tasachii-Tools are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Dates are UTC.
 
+## 0.14.0 — 2026-12-04
+
+### Added
+- **Antigravity support.** Each plugin's root `plugin.json` is now a complete Agent Plugins 1.0.0
+  manifest (author, homepage, repository, license, keywords) that Antigravity loads as a native
+  plugin. `scripts/install.sh` gains `--tool antigravity` and `--tool all`, driving the `agy` CLI
+  one plugin folder at a time — from a checkout or from the GitHub folder URL.
+- **Grok notes.** `docs/compatibility.md` records how xAI documents Grok reading Claude Code
+  marketplaces and skills, marked as not run here.
+- `check-hosts.py` guard: every skill carries the same `## Host compatibility` block (`--write`
+  restores it), a `SKILL.md` body stays within the 24,000 bytes Antigravity loads, and a
+  description within 700 bytes. Fault-injection tests cover each rule.
+- Native Codex catalog and per-plugin Codex manifests, generated with the portable manifests by
+  `scripts/sync-manifests.py` from the source Claude metadata. `--check` also rejects a source
+  manifest with a missing field and a generated manifest left behind by a removed plugin.
+- Self-contained ChatGPT guide exporter with bundled companion references/scripts and explicit
+  capability limits; platform setup guides and export/installer regression tests.
+
+### Removed
+- **Plugins `craft-ml` and `craft-uni`.** The catalog is trimmed to nine plugins. Their last
+  versions (both 0.1.0) remain in the Git history at release 0.13.0.
+
+### Fixed
+- `craft-teach` lost two thirds of its instructions on Antigravity: the body was 60 KB against a
+  24,000-byte load limit. The seven phases stay in `SKILL.md` (now under 20 KB) and the appendices
+  move, unabridged, to eight files under `references/`, each named in the phase that needs it.
+- `check-codex-compat` accepted any `${CLAUDE_PLUGIN_ROOT}` command once the shared host block
+  mentioned "relative to this skill". A fallback now counts only when it names the variable.
+- Version fault-injection tests hard-coded plugin versions and failed after every bump; they now
+  read the current versions from the manifests.
+- Manifest CI failure: executable bits for shebang Python scripts and explicit subprocess exit-code
+  handling. Repository Ruff configuration keeps these checks consistent locally and in CI.
+- Installer errors are no longer reported as successful repeats; validate arguments and requested
+  hosts, and skip only entries confirmed by the CLI's JSON listings.
+- Host-specific tool assumptions and unsupported local-only/privacy claims in skills and docs.
+
+### Changed
+- Shared host guidance in every skill now names all four agent hosts: available tools only, honest
+  unexecuted checks, ordinary question fallback, and disclosed self-review when independent
+  subagents are unavailable.
+- README rewritten around nine plugins and five hosts: Claude Code and Antigravity quick starts, one
+  request table for all 17 skills, and per-plugin essays removed.
+- Plugin patch versions: `craft-readme` 0.4.1, `craft-caffe` 0.2.1, `craft-qa` 0.1.2, `craft-slides` 0.1.4, `craft-html` 0.1.1, `craft-mind` 0.1.1, `craft-data` 0.1.1, `craft-stack` 0.1.1, `craft-teach` 0.1.1.
+- Marketplace `metadata.version` → 0.14.0. ChatGPT guide upload remains distinct from plugin installation.
+
 ## 0.13.0 — 2026-09-12
 
 ### Added

@@ -1,9 +1,17 @@
 ---
 name: craft-readme
-description: This skill should be used when the user wants to create, rewrite, or update a project README. Trigger on '/fix readme', '/fix-readme', 'fix readme', 'fix the readme', 'tsc', 'TSC', 'FRM', 'frm', 'write a readme', 'make a readme', 'craft readme', 'readme', 'README.md', 'document this project', or when a repo has no README. When the user types '/fix readme' (or 'fix readme' / 'fix the readme'), treat it as an unambiguous, immediate instruction to fix THIS project's README — begin the workflow right away, do not ask what they mean. ('tsc' and 'FRM' are the short aliases — 'tsc' = the Tasachii-Tools brand shorthand for "fix the readme", 'FRM' = Fix ReadMe.) IMPORTANT — 'tsc' triggers this skill ONLY as a bare README request; do NOT trigger when the user means the TypeScript compiler — i.e. skip when 'tsc' is part of build/compile intent such as 'run tsc', 'tsc --noEmit', 'tsc -b', 'tsc --watch', 'npx tsc', a tsc error/output, or any path/flag after it. Writes READMEs in the author's house style — calm, precise, fact-only, English prose with native UI strings preserved, table-heavy.
+description: Writes or rewrites a project README in the author's house style — calm, precise, fact-only, table-heavy English prose with native UI strings preserved; never invents facts. Use when the user wants to create, rewrite, or update a README, or a repo has none. Trigger on '/fix readme', '/fix-readme', 'fix readme', 'fix the readme', 'write a readme', 'make a readme', 'craft readme', 'readme', 'README.md', 'document this project', 'FRM', 'frm', 'tsc', 'TSC' — start at once, do not ask what they mean. 'tsc' counts only as a bare README request, never the TypeScript compiler ('run tsc', 'npx tsc', 'tsc --noEmit', a tsc error, or any flag or path after it).
 ---
 
 # craft-readme
+
+## Host compatibility
+- Runs on any agent host that loads `SKILL.md` — Claude Code, Antigravity, Codex, Grok. Use only the tools the host exposes, and resolve bundled files relative to this skill's own directory.
+- If structured questions are unavailable, ask the same questions in normal chat.
+- ChatGPT or any upload-only host: use only uploaded or pasted files and enabled tools; return exportable artifacts when local writes are unavailable.
+- Do not assume a local filesystem, shell, browser, database, persistent memory, or subagents.
+- If a required capability is unavailable, adapt or skip it and state the limitation; mark checks not actually run as unexecuted.
+- Do not claim independent or subagent review unless the host actually ran it.
 
 Writes project READMEs in a calm, precise, understated house style. English prose,
 fact-only, table-heavy, with native UI strings preserved exactly as the app shows them.
@@ -33,7 +41,7 @@ Pick the closest archetype first and read its exemplar — that is the structure
 | Library / package (imported by other code) | `references/example-library.md` | **Quickstart** (install + 5-line usage) | API table, compatibility, zero-config use |
 | Public OSS project (accepts contributions) | `references/example-oss-library.md` | **Quickstart** + a Contents TOC | Badges, API, Contributing/Security/Conduct sibling files |
 | Backend service / API (deployed, not imported) | `references/example-service.md` | **Quickstart** (run it: `docker compose up`) | Env-var + endpoint tables, deploy, health |
-| CLI tool | `example-tododesu.md` (its CLI section) | Quickstart (install + first command) | Command reference block, flags |
+| CLI tool | `references/example-tododesu.md` (its CLI section) | Quickstart (install + first command) | Command reference block, flags |
 
 If the project mixes archetypes (e.g. an app *and* a CLI, like TodoDesu), follow the
 dominant one and borrow sections from the others.
@@ -58,6 +66,7 @@ Before writing a single section, collect:
 | Local-first / offline | service-worker, no-backend, localStorage usage |
 | Screenshots | `docs/`, `assets/`, `.github/` image files that actually exist — if none exist and it is a visual app, plan to **ask the user to capture them** (see §3.4) |
 | Node / runtime version | `engines`, `.nvmrc`, `.tool-versions` |
+| Existing README | the current `README.md` — reuse a claim only after re-verifying it against the source |
 
 If a fact is missing and cannot be read, ask the user a short batch of questions
 rather than guessing.
@@ -66,7 +75,7 @@ rather than guessing.
 
 This is the canonical shape for an **end-user app**, modelled on
 `references/example-tododesu.md`. For a **library or service**, lead with a Quickstart
-and follow `example-library.md` / `example-service.md` instead — the sections below
+and follow `references/example-library.md` / `references/example-service.md` instead — the sections below
 still apply, only the order shifts (Quickstart first, screenshots usually dropped).
 Use `##` headings (no `---` rules between them). Drop any section that genuinely does
 not apply; keep the order of the ones that remain.
@@ -109,7 +118,7 @@ don't need it. **Public OSS projects** also reference their sibling files from t
    (`Package | Role | Key technology`), then a "Design decisions worth noting:" list of
    **bold lead-in.** bullets that each explain *why*.
 8. **Requirements** — runtime versions and OS notes, as bullets.
-9. **Installation** — clean code blocks (no comments); prose between blocks for context.
+9. **Installation** — clean code blocks (comments only per item 11); prose between blocks for context.
    Split Windows vs Mac only when the commands actually differ.
 10. **Usage** — `###` subsections as needed: Development · (Hosting/Deploy) · Daily use ·
     CLI reference (aligned plain block) · a short numbered tutorial · Configuration table.
@@ -140,13 +149,13 @@ translate the live UI strings away. Example: a button labelled `บันทึ�
 ### 6 — Verify the README itself
 
 A README that links to a missing image or a dead path is a defect. After writing, prove
-the document holds up — do not just eyeball it:
+the document holds up:
 
-1. **Every referenced image exists on disk.** List the image paths the README uses and
-   confirm each file is present:
+1. **Every referenced image exists on disk.** List the local image paths the README uses
+   (remote badge URLs are skipped) and confirm each file is present:
 
    ```bash
-   grep -oE '!\[[^]]*\]\(([^)]+)\)' README.md | sed -E 's/.*\(([^)]+)\)/\1/' \
+   grep -oE '!\[[^]]*\]\(([^)]+)\)' README.md | sed -E 's/.*\(([^)]+)\)/\1/' | grep -vE '^https?://' \
      | while read -r p; do [ -f "$p" ] && echo "ok   $p" || echo "MISS $p"; done
    ```
 
@@ -158,16 +167,23 @@ the document holds up — do not just eyeball it:
 3. **No invented facts slipped in.** Re-read every number, command, and URL against the
    source. Any claim you could not verify must be a visible `<!-- TODO -->`, not prose.
 
-4. **Commands actually run** (when feasible) — at minimum the install and test commands.
+4. **Commands actually run** — at minimum the install and test commands, when the host has a
+   shell and the project's dependencies; otherwise report them as unexecuted.
 
-5. **Plugin/manifest validation**, when the repo is a Claude plugin or marketplace:
+5. **Plugin/manifest validation**, when the repo is an agent plugin or marketplace. Use an
+   available host CLI validator or the repository's own guard first. For Claude plugins, run the
+   following only when the `claude` CLI is installed:
 
    ```bash
    claude plugin validate .
    claude plugin validate plugins/<name>
    ```
 
-Report the result of each check rather than assuming it passed.
+   If that CLI is unavailable, inspect the manifests and run any repo-defined validation command;
+   report the CLI validation itself as unexecuted.
+
+Report the result of each check rather than assuming it passed, and list every
+`<!-- TODO -->` left in the README for the user to resolve.
 
 **Keep links from rotting later.** The checks above are a one-time pass; external links
 still die over time. For any repo with CI, offer to drop in the ready-made workflow at

@@ -1,9 +1,17 @@
 ---
 name: craft-html
-description: This skill should be used when the user wants to build a single self-contained HTML page — a landing page, product one-pager, personal site, event page, or docs page. Trigger on '/craft-html', '/html', 'landing page', 'make a landing page', 'build a web page', 'one-pager', 'single-page site', 'web page from this', and the Thai phrases 'สร้างเว็บ', 'ทำเว็บเพจ', 'หน้าเว็บ', 'ทำ landing page'. Builds one self-contained `.html` file that designs itself around the topic, grounded in the user's real content (a repo, URL, or file — never invented), responsive with dark mode, and bilingual Thai/English aware. It self-checks for horizontal overflow at phone/tablet/desktop widths before delivering. Defaults to a fast one-shot; offers an interview only on request. Runs the same on Claude Code and Codex.
+description: Builds one self-contained, responsive `.html` page — landing page, one-pager, personal site, event or docs page — designed around the topic from the user's real content (repo, URL, file, or pasted material; never invented), with dark mode, Thai/English awareness, and a horizontal-overflow check at phone, tablet, and desktop widths. Trigger on '/craft-html', '/html', 'landing page', 'make a landing page', 'build a web page', 'one-pager', 'single-page site', 'web page from this', 'สร้างเว็บ', 'ทำเว็บเพจ', 'หน้าเว็บ', 'ทำ landing page'. Fast one-shot by default; interview on request.
 ---
 
 # craft-html
+
+## Host compatibility
+- Runs on any agent host that loads `SKILL.md` — Claude Code, Antigravity, Codex, Grok. Use only the tools the host exposes, and resolve bundled files relative to this skill's own directory.
+- If structured questions are unavailable, ask the same questions in normal chat.
+- ChatGPT or any upload-only host: use only uploaded or pasted files and enabled tools; return exportable artifacts when local writes are unavailable.
+- Do not assume a local filesystem, shell, browser, database, persistent memory, or subagents.
+- If a required capability is unavailable, adapt or skip it and state the limitation; mark checks not actually run as unexecuted.
+- Do not claim independent or subagent review unless the host actually ran it.
 
 Build one self-contained HTML page that runs entirely in the browser — a single `.html`
 file, no npm, no build step, no framework. The page is **fluid and responsive**: it reflows
@@ -69,8 +77,8 @@ These hold for every page:
 - **Dark mode via `prefers-color-scheme`.** Define colours as CSS variables and give a dark
   theme; never hardcode `#000`/`#fff` into components. An optional manual toggle may override it.
 - **Semantic, accessible HTML.** Real landmarks (`header`/`nav`/`main`/`footer`), one `h1`, an
-  ordered heading outline, `alt` text on meaningful images, visible focus states, and text that
-  meets WCAG AA contrast in both themes.
+  ordered heading outline, `alt` text on meaningful images, labelled and keyboard-reachable
+  controls, visible focus states, and text that meets WCAG AA contrast in both themes.
 - **Copy the full `references/base.css`** into the page's `<style>` — it carries the reset,
   fluid tokens, dark-mode scaffold, media guards, and `prefers-reduced-motion` support.
 - Negate CSS functions with `calc(-1 * clamp(…))` — a bare `-clamp(…)` is silently dropped.
@@ -91,8 +99,8 @@ Default to **auto mode**: do not run a questionnaire. Instead —
 
 1. **Read the real material.** Given a repo, read `README`, `package.json`/manifest, and the
    entry points to learn what the thing actually is. Given a URL, fetch it. Given a file, read
-   it. If the user only pasted text, use that. Delegate heavy reading to a subagent so the main
-   context stays lean.
+   it. If the user only pasted text, use that. Delegate heavy reading only when the host exposes
+   subagents; otherwise read the relevant material directly.
 2. **Infer the frame** from what you read: purpose (sell / explain / portfolio / event / docs),
    the sections it needs (hero, features, how-it-works, pricing, FAQ, contact — only the ones
    the content supports), and tone.
@@ -120,14 +128,11 @@ Then:
 
 - One self-contained `.html` file; all CSS/JS inline. Web fonts from Google Fonts or Fontshare
   by default; for an **offline** build use a system-font stack or embed the fonts so the file
-  needs no network.
-- Paste the full `base.css` into `<style>`, then layer the theme tokens and section layouts on
-  top.
+  needs no network. Save it as a new file in the user's working folder (Enhance mode edits the
+  given page); ask before overwriting any other existing file.
 - **Structure, not a wall.** Real sections with a clear job each — a hero that states what this
   is in one line, then the supporting sections the content earns. Every section answers "why
   does this matter?" in a sentence, not only a label.
-- **Accessibility is built in, not bolted on** — landmarks, one `h1`, `alt` text, labelled
-  controls, keyboard-reachable interactive elements, AA contrast in both themes.
 - Motion is subtle and optional: one tasteful scroll-reveal or hover treatment, all of it inside
   a `prefers-reduced-motion` guard. No autoplaying carousels.
 - Comment every section with a `/* === SECTION === */` block.
@@ -142,7 +147,7 @@ directory — not `scripts/…` relative to the page's folder, where it does not
 node "${CLAUDE_PLUGIN_ROOT}/skills/craft-html/scripts/page-check.mjs" <page.html>
 ```
 
-If `${CLAUDE_PLUGIN_ROOT}` is unset (for example under Codex, which does not export it), resolve
+If `${CLAUDE_PLUGIN_ROOT}` is unset (hosts that do not export it), resolve
 `scripts/page-check.mjs` relative to this SKILL.md's own directory and run that absolute path
 instead.
 
@@ -154,9 +159,11 @@ contrast/accessibility pass, and a fallback when Playwright is unavailable.
 
 ### Phase 5 — deliver
 
-`open` the file in the browser. Then state, briefly: the file path, what the page is, the design
-direction, and that it is responsive with a dark mode. Offer the natural next steps — revise a
-section, deploy to a live URL, or produce an offline build — without asking before you build.
+Open the file in a browser when the host can (`open` on macOS, `xdg-open` on Linux); otherwise
+give the path. Then state, briefly: the file path, what the page is, the design direction,
+which Phase 4 check ran (script, manual fallback, or none) and its result, and that it is
+responsive with a dark mode. Offer the natural next steps — revise a section, deploy to a live
+URL, or produce an offline build — without asking before you build.
 
 ## Reference files
 
@@ -171,13 +178,6 @@ this skill's own directory** — resolve them there, not in the page's working f
 | `references/thai-bilingual.md` | Thai/English type pairing, mixed-script spacing, TH/EN layout | Phase 1–3 when bilingual |
 | `references/verifying.md` | The responsive self-check loop, a11y/contrast pass, and a no-Playwright fallback | Phase 4 |
 | `scripts/page-check.mjs` | Playwright horizontal-overflow / off-canvas / console checker | Phase 4 |
-
-## Runs on Claude Code and Codex
-
-The skill uses no Claude-only tool. The one runnable command resolves its checker from
-`${CLAUDE_PLUGIN_ROOT}` with a fallback to the skill's own directory, so it works whether the
-host exports that variable (Claude Code) or not (Codex). The generated page is plain HTML and
-depends on neither host.
 
 ## Credit
 

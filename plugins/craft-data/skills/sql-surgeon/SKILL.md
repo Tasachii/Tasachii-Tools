@@ -5,12 +5,20 @@ description: ผ่า query ช้า — รัน EXPLAIN / EXPLAIN ANALYZE �
 
 # sql-surgeon — วินิจฉัยจาก plan จริง ไม่ใช่จากหน้าตา query
 
+## Host compatibility
+- Runs on any agent host that loads `SKILL.md` — Claude Code, Antigravity, Codex, Grok. Use only the tools the host exposes, and resolve bundled files relative to this skill's own directory.
+- If structured questions are unavailable, ask the same questions in normal chat.
+- ChatGPT or any upload-only host: use only uploaded or pasted files and enabled tools; return exportable artifacts when local writes are unavailable.
+- Do not assume a local filesystem, shell, browser, database, persistent memory, or subagents.
+- If a required capability is unavailable, adapt or skip it and state the limitation; mark checks not actually run as unexecuted.
+- Do not claim independent or subagent review unless the host actually ran it.
+
 ## Phase 0 — ขอหลักฐานก่อนผ่า
 
 ต้องมีให้ครบก่อนวินิจฉัย (ถามรวบครั้งเดียว / หาเองถ้าเข้าถึงได้):
 
 1. **Query จริง** + **engine อะไร** (Postgres / MySQL / BigQuery / DuckDB / Spark SQL — ยาแต่ละตัวคนละสูตร)
-2. **EXPLAIN ANALYZE** — ถ้ามี DB ต่ออยู่ในเครื่อง/โปรเจกต์ **รันเอง** อย่ารอ user; ถ้ารันไม่ได้ ขอ plan มา
+2. **EXPLAIN ANALYZE** (ซึ่ง**รัน query จริง**) — SELECT บน DB ที่ต่ออยู่และไม่ใช่ production **รันเอง**; query ที่เขียนข้อมูล หรือ production ให้ถามก่อน หรือใช้ EXPLAIN เฉยๆ; รันไม่ได้ ขอ plan มา
 3. ขนาดตารางคร่าวๆ + index ที่มีอยู่ (`\d table` / `SHOW INDEX` / information_schema)
 
 ถ้าไม่มี plan จริงๆ วินิจฉัยได้แต่ต้องประกาศชัด: "นี่คือสมมติฐานจากโครง query ยังไม่ยืนยันจาก plan"
@@ -35,11 +43,13 @@ description: ผ่า query ช้า — รัน EXPLAIN / EXPLAIN ANALYZE �
 | 4 | **Partition / cluster** — ตาราง append-heavy ที่ query ตามช่วงเวลา | โครงสร้างเปลี่ยน |
 | 5 | **Materialize / denormalize** — ทางเลือกสุดท้าย | ความสด + ความซับซ้อน |
 
-Engine ต่างนิสัย — ระบุก่อนแนะนำ: BigQuery ไม่มี index (ใช้ partition + cluster + ลด bytes scanned = ลดเงินตรงๆ), MySQL ไม่มี partial index, Spark ดูที่ shuffle/skew ก่อน
+ขั้น 2–5 บน DB จริง = ล็อก/โหลด — เสนอคำสั่งแล้วรอ user ยืนยันก่อนรัน
+
+Engine ต่างนิสัย — ระบุก่อนแนะนำ: BigQuery ไม่มี index แบบ B-tree (ใช้ partition + cluster + ลด bytes scanned = ลดเงินตรงๆ), MySQL ไม่มี partial index, Spark ดูที่ shuffle/skew ก่อน
 
 ## Phase 3 — พิสูจน์
 
-- รันเทียบก่อน–หลังเมื่อทำได้ แสดงตัวเลขจริง (ms, rows scanned, bytes) — ไม่ใช่ "น่าจะเร็วขึ้น"
+- รันเทียบก่อน–หลังเมื่อทำได้ แสดงตัวเลขจริง (ms, rows scanned, bytes) — ไม่ใช่ "น่าจะเร็วขึ้น"; รันไม่ได้ บอกว่ายังไม่ได้วัด แล้วส่งคำสั่งเทียบให้ user รันเอง
 - ยืนยันผลลัพธ์**เหมือนเดิม** — query ที่เร็วขึ้นแต่ตอบผิดคือความล้มเหลว (เช็ค row count / checksum เทียบ)
 - ถ้าแก้หลายอย่าง ระบุว่าตัวไหนให้ผลเท่าไหร่ — อย่างน้อยแยก rewrite กับ index
 

@@ -24,7 +24,7 @@ PLACEHOLDER = re.compile(r"<[A-Za-z][\w.\-]*>")
 
 
 def _run(args, text):
-    proc = subprocess.run(args, input=text, capture_output=True, text=True)
+    proc = subprocess.run(args, input=text, capture_output=True, text=True, check=False)
     return proc.returncode, proc.stdout.strip()
 
 

@@ -25,7 +25,7 @@ the full page. It prints a JSON report:
 `clean: true` and exit 0 means every viewport fits with no console error. Otherwise each problem
 names the width, how many pixels the content overflows, and the offending elements.
 
-If `CLAUDE_PLUGIN_ROOT` is unavailable (for example under Codex), resolve the checker relative to
+If `CLAUDE_PLUGIN_ROOT` is unavailable (only Claude Code exports it), resolve the checker relative to
 the installed `craft-html` skill directory and run that absolute path. The page itself stays a
 single self-contained file; only this development checker needs Playwright. Install it in the
 page/consumer checkout, then install Chromium once:

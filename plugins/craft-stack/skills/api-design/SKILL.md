@@ -5,9 +5,17 @@ description: ออกแบบหรือรีวิว API — resource nami
 
 # api-design — API ที่ดีคือ API ที่เดาได้ โดยไม่ต้องเปิด docs
 
+## Host compatibility
+- Runs on any agent host that loads `SKILL.md` — Claude Code, Antigravity, Codex, Grok. Use only the tools the host exposes, and resolve bundled files relative to this skill's own directory.
+- If structured questions are unavailable, ask the same questions in normal chat.
+- ChatGPT or any upload-only host: use only uploaded or pasted files and enabled tools; return exportable artifacts when local writes are unavailable.
+- Do not assume a local filesystem, shell, browser, database, persistent memory, or subagents.
+- If a required capability is unavailable, adapt or skip it and state the limitation; mark checks not actually run as unexecuted.
+- Do not claim independent or subagent review unless the host actually ran it.
+
 ## Phase 0 — Convention เดิมมาก่อนตำรา
 
-ถ้าโปรเจกต์มี API อยู่แล้ว: **อ่าน routes จริงทั้งหมดก่อน** (routes/, controllers/, app router) แล้วสกัด convention ที่ใช้อยู่ — แอปที่ผสมสอง convention **แย่กว่า**แอปที่ใช้ convention เชยๆ แต่สม่ำเสมอทั้งแอป ของใหม่ต้องหน้าตาเหมือนของเก่า เว้นแต่ user สั่งยกเครื่อง
+ถ้าโปรเจกต์มี API อยู่แล้ว: **อ่าน routes จริงทั้งหมดก่อน** (routes/, controllers/, app router) แล้วสกัด convention ที่ใช้อยู่ — แอปที่ผสมสอง convention **แย่กว่า**แอปที่ใช้ convention เชยๆ แต่สม่ำเสมอทั้งแอป ของใหม่ต้องหน้าตาเหมือนของเก่า เว้นแต่ user สั่งยกเครื่อง — ถ้าของเดิมขัด checklist ข้างล่าง ให้ตามของเดิม แล้วรายงานจุดที่ขัดแยกไว้ ไม่แก้เงียบๆ
 
 ## Phase 1 — Checklist ออกแบบ/รีวิว
 

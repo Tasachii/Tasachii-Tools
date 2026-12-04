@@ -1,9 +1,17 @@
 ---
 name: craft-qa
-description: Smoke-test and QA an entire project or app, then return a score from four expert angles — CTO, tech lead, UX/UI designer, and QA tester — followed by a detailed, fixable list of weaknesses and an offer to fix them. Use when the user types "/qa", "qa", "qa this", "qa test", "smoke test", "review this project", "rate this", "score this project", "ตรวจโปรเจค", "ให้คะแนนโปรเจค", "qa โปรเจคนี้", or wants a quality verdict on a repo, codebase, web app, or local dev server. For a web app it drives a local browser via the chrome-devtools MCP (free, local); for any codebase it runs the project's own build / lint / test / validate. Never auto-fixes — it scores, details every flaw with where and how to fix it, then asks.
+description: Smoke-tests and QAs a whole project or app, scores it from four angles — CTO, tech lead, UX/UI designer, QA tester — then lists every weakness with where and how to fix it. Runs the project's own build / lint / test and, for a web app, any browser automation the host exposes. Never auto-fixes — it scores, then asks. Use when the user types "/qa", "qa", "qa this", "qa test", "smoke test", "review this project", "rate this", "score this project", "ตรวจโปรเจค", "ให้คะแนนโปรเจค", "qa โปรเจคนี้", or wants a quality verdict on a repo, web app, or dev server.
 ---
 
 # craft-qa — smoke-test, QA, and score a project from four angles
+
+## Host compatibility
+- Runs on any agent host that loads `SKILL.md` — Claude Code, Antigravity, Codex, Grok. Use only the tools the host exposes, and resolve bundled files relative to this skill's own directory.
+- If structured questions are unavailable, ask the same questions in normal chat.
+- ChatGPT or any upload-only host: use only uploaded or pasted files and enabled tools; return exportable artifacts when local writes are unavailable.
+- Do not assume a local filesystem, shell, browser, database, persistent memory, or subagents.
+- If a required capability is unavailable, adapt or skip it and state the limitation; mark checks not actually run as unexecuted.
+- Do not claim independent or subagent review unless the host actually ran it.
 
 Run a project through its own checks, judge it as four different experts would, and hand back one
 scorecard plus a precise, fixable list of what's wrong. The deliverable is a verdict and a to-do
@@ -12,8 +20,8 @@ list — not a wall of logs. **It never fixes anything on its own; it scores, th
 ## Inputs
 - **Target** — a project directory (default: the current repo) and/or a URL / local dev server
   (`localhost:5173`) for a web app. If it's unclear which project, ask before starting.
-- **Focus** (optional) — a specific area ("the checkout flow", "the build"). If omitted, cover the
-  whole project at a sensible depth.
+- **Focus** (optional) — a specific area ("the checkout flow", "the build"). If omitted, run every
+  applicable row of §2 and score all four angles.
 
 ## Procedure
 
@@ -30,20 +38,20 @@ Run the checks that exist, capture pass/fail and the real output. Map by stack:
 | Node / web | `npm run build`, `lint`, `typecheck`, `test` — only scripts that exist in `package.json` |
 | Python | `pytest`, `ruff` / `flake8`, `mypy`, or a documented `--dry-run` entrypoint |
 | Rust / Go | `cargo build` / `test` / `clippy`, `go build` / `vet` / `test` |
-| Claude plugin / marketplace | `claude plugin validate <each plugin>`, manifest + version consistency |
+| Agent plugin / marketplace | An available host CLI validator or repo-defined guard, plus manifest + version consistency |
 | Anything | Does it start? Do referenced files and links resolve? Is committed junk present (`git ls-files`)? |
 
 Don't fabricate a test suite that isn't there — record "no tests defined" as a finding, not a fake pass.
+Ask before running anything that deploys, publishes, migrates, seeds or deletes data, or needs real
+credentials. Record each check that was not run as unexecuted in the Evidence section.
 
-### 3. Web apps — drive a real browser (local, free)
-Browser QA has one **optional prerequisite** — the **chrome-devtools MCP** must be configured in
-Claude Code (it is the plugin's only external dependency). It degrades gracefully: without it, the
-codebase checks still run and you score the rest, noting the gap rather than blocking.
-If the target is a web app and a dev server is reachable (or you can start it), exercise the happy
-path through `mcp__chrome-devtools__*` — local Chrome, no cloud, data stays on the machine:
-`navigate_page` → `take_snapshot` / `take_screenshot` → click / fill through the flow →
-`list_console_messages` + `list_network_requests` for JS errors and 4xx/5xx. Judge the
-screenshots yourself. If chrome-devtools isn't connected, say so and score the rest — don't block.
+### 3. Web apps — drive a real browser when available
+Browser QA is optional and may use any browser automation exposed by the host (for example,
+Chrome DevTools MCP, Playwright, or computer-use tools). If the target is reachable, exercise the
+happy path: navigate → inspect or capture → click/fill through the flow → inspect console and
+network errors when those capabilities exist. Do not make privacy or locality claims unless the
+actual tool documents them. If no browser is available, mark browser checks unexecuted and score
+the accessible codebase evidence without blocking the rest.
 
 ### 4. Score from four angles — each runs a five-point checklist
 Give each angle a score out of 10 with a justification tied to its five checks, then an overall.

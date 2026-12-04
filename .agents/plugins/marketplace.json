@@ -1,0 +1,116 @@
+{
+  "name": "tasachii-tools",
+  "interface": {
+    "displayName": "Tasachii Tools"
+  },
+  "plugins": [
+    {
+      "name": "craft-readme",
+      "source": {
+        "source": "local",
+        "path": "./plugins/craft-readme"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "craft-caffe",
+      "source": {
+        "source": "local",
+        "path": "./plugins/craft-caffe"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "craft-qa",
+      "source": {
+        "source": "local",
+        "path": "./plugins/craft-qa"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "craft-slides",
+      "source": {
+        "source": "local",
+        "path": "./plugins/craft-slides"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "craft-html",
+      "source": {
+        "source": "local",
+        "path": "./plugins/craft-html"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "craft-mind",
+      "source": {
+        "source": "local",
+        "path": "./plugins/craft-mind"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "craft-data",
+      "source": {
+        "source": "local",
+        "path": "./plugins/craft-data"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "craft-stack",
+      "source": {
+        "source": "local",
+        "path": "./plugins/craft-stack"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "craft-teach",
+      "source": {
+        "source": "local",
+        "path": "./plugins/craft-teach"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

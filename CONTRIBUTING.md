@@ -5,13 +5,14 @@ A small, personal marketplace — changes land as focused commits, each with a m
 
 ## Release checklist
 
-When a plugin's content changes, bump its version and keep the four places in step — CI fails
+When a plugin's content changes, bump its version and keep these places in step — CI fails
 otherwise:
 
 | Step | Where |
 | --- | --- |
 | Bump the plugin version | `plugins/<name>/.claude-plugin/plugin.json` (`version`, semver) |
 | Match the README table | the plugin's row in the `## Plugins` table of `README.md` |
+| Regenerate host manifests | `python3 scripts/sync-manifests.py` (writes `plugin.json`, `.codex-plugin/plugin.json`, the Codex catalog) |
 | Bump the repo release | `metadata.version` in `.claude-plugin/marketplace.json` (once per published release) |
 | Record it | a new dated section in `CHANGELOG.md` (Keep a Changelog + SemVer) |
 
@@ -31,25 +32,23 @@ python3 -m unittest discover -s tests  # inject each fault class, assert the gua
 
 `tests/test_guards.py` is the self-test — for each fault class (version drift, a missing SKILL
 reference, a cwd-relative script path, a broken link or anchor, a trigger collision, a schema
-violation, a Codex-incompatible `${CLAUDE_PLUGIN_ROOT}` reference) it injects that fault into a
-throwaway copy and asserts the guard fails. Add a guard? Add its fault-injection case in the same
+violation, a `${CLAUDE_PLUGIN_ROOT}` reference with no fallback, an edited host block, a body or
+description past a host's limit) it injects that fault into a throwaway copy and asserts the guard
+fails. Add a guard? Add its fault-injection case in the same
 file, or it doesn't count.
 
-## Cross-tool portability (Claude Code **and** Codex)
+## Cross-tool portability
 
-Every skill must run on both hosts. The marketplace installs unchanged into Codex
-(`codex plugin marketplace add …` copies the same `SKILL.md` files verbatim), so a skill only
-breaks on Codex when its body assumes something Claude Code provides and Codex does not. Two rules
-keep them portable, enforced by `check-codex-compat.py`:
+Every skill must run on Claude Code, Antigravity, Codex, and Grok from the same `SKILL.md`. A skill
+breaks on another host only when it assumes something one host provides. Four rules keep them
+portable; [Platform compatibility](docs/compatibility.md) records where each limit comes from.
 
-- **`${CLAUDE_PLUGIN_ROOT}` needs a fallback.** Claude Code exports it when running a plugin skill;
-  Codex does not. Any SKILL.md that runs a shipped script through `${CLAUDE_PLUGIN_ROOT}/…` must
-  also say what to do when it is unset — resolve the script relative to the skill's own directory.
-  This is a hard error.
-- **No hard dependence on a Claude-only tool.** Naming a Claude-only host tool (e.g. the
-  `claude-in-chrome` MCP) is fine only as an optional, gracefully-degrading path; the guard raises
-  a non-fatal advisory so it gets a human check. Generic tools available to both hosts (e.g.
-  `chrome-devtools`) are fine.
+| Rule | Guard | Severity |
+| --- | --- | --- |
+| A command that uses `${CLAUDE_PLUGIN_ROOT}` also says what to do when the variable is unset — resolve the script relative to the skill's own directory. Only Claude Code exports it. | `check-codex-compat.py` | error |
+| Every skill carries the shared `## Host compatibility` block, unedited. Change the text in `check-hosts.py`, then run `python3 scripts/check-hosts.py --write`. | `check-hosts.py` | error |
+| A `SKILL.md` body stays within 24,000 bytes (Antigravity loads no more) and a description within 700 bytes (hosts drop the longest descriptions from the skill list first). Move long material to `references/`. | `check-hosts.py` | error |
+| No hard dependence on one host's tool. Naming a Claude-only tool (for example the `claude-in-chrome` MCP) is fine only as an optional path that degrades cleanly. | `check-codex-compat.py` | advisory |
 
 ## Before you push
 
@@ -61,11 +60,12 @@ python3 -m unittest discover -s tests  # the guards' own fault-injection self-te
 ruff check scripts/ tests/             # lint the Python
 ```
 
-For a plugin or marketplace manifest change, also validate with the CLI when it is available:
+For a plugin or marketplace manifest change, also validate with each host CLI you have installed:
 
 ```bash
 claude plugin validate .
 claude plugin validate plugins/<name>
+agy plugin validate --strict plugins/<name>
 ```
 
 ## House style

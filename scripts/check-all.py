@@ -20,6 +20,8 @@ GUARDS = [
     ("links", "check-links.py"),
     ("triggers", "check-triggers.py"),
     ("codex-compat", "check-codex-compat.py"),
+    ("hosts", "check-hosts.py"),
+    ("manifests", "sync-manifests.py"),
     ("shell", "check-shell.py"),
 ]
 
